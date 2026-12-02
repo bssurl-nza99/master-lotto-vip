@@ -1,1113 +1,846 @@
 <!DOCTYPE html>
+<!-- V84.8: targeted cumulative binary day-frequency D1/D2 model for Nikkei Normal All-Day only; all other types retain incumbent scorer. V84.0 data audit/rolling reports retained; Production lead scorer and pair generator preserved. -->
+<!-- V84.0: source/opportunity/warm-up/Pending reconciliation; strict chronology fail-closed rolling windows; per-type scoring and pair-structure audit. Production lead scorer and pair generator preserved. -->
+<!-- V80.9 additive release: prospective ledger/hash controls only; Production scorer and pair generator unchanged. -->
+<!-- V80.8: Nikkei all-day lead research checkpoint; clean interface retained; production prediction/scoring logic unchanged. -->
+<!-- V80.8: prospective ledger for D1/D2 + exact 10-pair forecasts; Production scoring and pair generation unchanged. -->
+<!--
+V72.0 CLEAN RESEARCH RELEASE — PRODUCTION BASELINE PRESERVED
+Prior app base: V69.0. V70.0 challenger rejected on untouched outer holdout; V72.0 consolidates the research status without changing Production.
+Base: V62.9 Type Registry + Source Reconciliation + Lead Audit
+This release adds audit documentation only; production lead scorer and 10-pair generator are unchanged.
+Base source SHA-256: 2bc717b608b03a3dd3368b28e1618d83fe046c590cf79d19b7d16c613701b6e8
+Pool 6/7/8 and one-factor ablations replayed; incumbent pool 6 retained; no accuracy-improvement or prospective-validation claim.
+D1/D2 are the only predicted lead digits; no D3 is required.
+Production scorer, 10-pair generator, pair-hit rule, denominator, and original UI are unchanged.
+Source PDF replay: 78 parser types, 2,450 parsed records, 1,826 prior-only targets after warmup 8 per type.
+Retrospective formula competition is research-only; no family passed Holm-adjusted paired testing.
+V66.0 research scope: lead D1/D2 only; pair system remains untouched. Build date: 2026-11-25. No claim of prospective accuracy.
+-->
 <html lang="th">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>เศรษฐีเงินล้าน V85.0 — AllType Adaptive Frequency Shadow Engine</title>
-  <style>
-    :root {
-      --bg-body: #0b1020;
-      --bg-panel: #131b31;
-      --bg-panel-alt: #192440;
-      --bg-card: #10172a;
-      --text-main: #eef3ff;
-      --text-muted: #9fb0d4;
-      --accent: #38bdf8;
-      --accent-2: #34d399;
-      --warn: #fbbf24;
-      --danger: #f87171;
-      --border: rgba(148, 163, 184, 0.2);
-      --radius: 14px;
-      --shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-    }
+<style id="nikkei-research-hide-before-render">
+/* Keep Nikkei research/ledger panels out of the user-facing app from first paint. */
+#v808NikkeiFocus, #v809Prospective, #v817NikkeiAudit, #v842NikkeiAccuracyAudit, #v845NikkeiShadow, #v854Prospective { display: none !important; }
+</style>
+<!-- V72.0: clean release dashboard; Production scorer and pair generator preserved byte-for-byte from V69.0. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<meta name="theme-color" content="#d4af37">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<title>เศรษฐีเงินล้าน V87.6 · ค้นสูตรเด่นรายประเภทและคงหน้าหลัก</title>
+<style>
+:root {
+  --bg-main: linear-gradient(135deg, #fcfbfa 0%, #f4efe6 100%);
+  --panel-bg: rgba(255, 255, 255, 0.98);
+  --line-gold: rgba(212, 175, 55, 0.4);
+  --line-soft: #eae3d2;
+  --text-dark: #322c23;
+  --text-muted: #827768;
+  --gold-grad: linear-gradient(135deg, #d4af37 0%, #aa7c11 100%);
+  --silver-grad: linear-gradient(135deg, #c0c0c0 0%, #8a929a 100%);
+  --shadow-lux: 0 10px 30px rgba(120, 90, 40, 0.12);
+  --green: #2e7d32;
+  --red: #c62828;
+}
 
-    * {
-      box-sizing: border-box;
-    }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: auto;
+}
 
-    body {
-      margin: 0;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-      background: linear-gradient(160deg, var(--bg-body), #0e162c 60%, #131c36);
-      color: var(--text-main);
-      line-height: 1.55;
-    }
+html {
+  scroll-behavior: smooth;
+  font-size: 12px;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+body { touch-action: pan-x pan-y pinch-zoom; }
 
-    .app-container {
-      max-width: 1280px;
-      margin: 0 auto;
-    }
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-dark);
+  font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  padding-bottom: 30px;
+}
 
-    header.topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 22px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-    }
+.shell {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 9px 8px;
+}
 
-    .brand h1 {
-      margin: 0 0 4px;
-      font-size: 1.35rem;
-      letter-spacing: 0.2px;
-    }
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 9px;
+}
 
-    .brand p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-    }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-    .mode-switch {
-      display: inline-flex;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 4px;
-      gap: 4px;
-    }
+.logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #e6c875, #a67c1e);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.65rem;
+  box-shadow: 0 3px 8px rgba(166, 124, 30, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
+}
 
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      padding: 8px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.88rem;
-      transition: all 0.2s ease;
-    }
+.brand b {
+  display: block;
+  font-size: 0.65rem;
+  color: #4a3b18;
+  font-weight: 700;
+  line-height: 1.2;
+}
 
-    .mode-btn.active {
-      background: var(--accent);
-      color: #061322;
-    }
+.brand small {
+  display: block;
+  font-size: 0.42rem;
+  color: var(--text-muted);
+}
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
-    }
+.pill {
+  padding: 4px 8px;
+  border: 1px solid var(--line-gold);
+  border-radius: 99px;
+  background: rgba(255, 251, 240, 0.95);
+  color: #967219;
+  font-size: 0.4rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
-    .panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-    }
+.hero {
+  padding: 10px 12px;
+  margin-bottom: 9px;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(252,247,237,0.95));
+  box-shadow: var(--shadow-lux);
+}
 
-    .panel h2 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+.hero-tag {
+  font-size: 0.4rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #a67c1e;
+  text-transform: uppercase;
+}
 
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 12px;
-    }
+.hero h1 {
+  margin: 3px 0 3px;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  font-weight: 800;
+}
 
-    select, input[type="number"], textarea {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 11px;
-      font-size: 0.9rem;
-      font-family: inherit;
-    }
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, #c49828, #825e0c);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 
-    textarea {
-      width: 100%;
-      min-height: 120px;
-      resize: vertical;
-    }
+.hero p {
+  margin: 0;
+  font-size: 0.46rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
 
-    button.btn {
-      border: 1px solid var(--border);
-      background: var(--bg-panel-alt);
-      color: var(--text-main);
-      padding: 8px 13px;
-      border-radius: 9px;
-      cursor: pointer;
-      font-size: 0.88rem;
-      font-weight: 600;
-      transition: transform 0.12s ease, background 0.2s ease;
-    }
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lux);
+  margin-bottom: 10px;
+  padding: 10px;
+}
 
-    button.btn:hover {
-      background: #23335c;
-    }
+.bulkbox label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: #856414;
+}
 
-    button.btn:active {
-      transform: scale(0.98);
-    }
+.bulk {
+  display: block;
+  width: 100%;
+  min-height: 135px;
+  resize: vertical;
+  padding: 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--text-dark);
+  outline: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.5rem;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
 
-    button.btn.primary {
-      background: var(--accent);
-      color: #051220;
-      border-color: transparent;
-    }
+.bulk:focus {
+  border-color: #d4af37;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+}
 
-    button.btn.success {
-      background: var(--accent-2);
-      color: #052016;
-      border-color: transparent;
-    }
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
 
-    button.btn.danger {
-      background: rgba(248, 113, 113, 0.16);
-      color: #fecaca;
-      border-color: rgba(248, 113, 113, 0.45);
-    }
+.run {
+  grid-column: 1 / -1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #c49828, #8c6511);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(140, 101, 17, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
 
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 12px;
-    }
+.run:active {
+  transform: scale(0.98);
+}
 
-    .stat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
+.clear, .sample-btn {
+  min-height: 32px;
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+  background: #fff;
+  color: #7c7263;
+  font-size: 0.52rem;
+  font-weight: 600;
+  cursor: pointer;
+}
 
-    .stat-label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
+.sample-btn {
+  background: rgba(255, 248, 230, 0.8);
+  border-color: rgba(212, 175, 55, 0.4);
+  color: #8c6511;
+}
 
-    .stat-value {
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: var(--accent);
-    }
+.mobile-alert {
+  display: none;
+  padding: 9px;
+  border-radius: 9px;
+  background: #ffebee;
+  border: 1px solid #ef9a9a;
+  color: #c62828;
+  font-size: 0.5rem;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
 
-    .stat-sub {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
+.mobile-alert.show {
+  display: block;
+}
 
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
+.section-title {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #78590f;
+  margin: 12px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-left: 3px solid #c49828;
+  padding-left: 6px;
+}
 
-    .badge.ok {
-      background: rgba(52, 211, 153, 0.18);
-      color: #6ee7b7;
-    }
+.lottery-nav-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 2px 10px 2px;
+  margin-bottom: 12px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
 
-    .badge.warn {
-      background: rgba(251, 191, 36, 0.18);
-      color: #fcd34d;
-    }
+.lottery-nav-bar::-webkit-scrollbar {
+  height: 4px;
+}
 
-    .badge.err {
-      background: rgba(248, 113, 113, 0.2);
-      color: #fca5a5;
-    }
+.lottery-nav-bar::-webkit-scrollbar-thumb {
+  background: #d4af37;
+  border-radius: 4px;
+}
 
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
+.nav-tab-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--line-gold);
+  border-radius: 8px;
+  background: #fff;
+  color: #78590f;
+  font-size: 0.48rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+  flex-shrink: 0;
+}
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
+.nav-tab-btn.active {
+  background: linear-gradient(135deg, #c49828, #8c6511);
+  color: #fff;
+  border-color: #8c6511;
+  box-shadow: 0 3px 8px rgba(140, 101, 17, 0.3);
+}
 
-    th, td {
-      padding: 9px 11px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      white-space: nowrap;
-    }
+.lottery-group-panel {
+  display: block;
+}
 
-    th {
-      background: var(--bg-panel-alt);
-      color: var(--text-muted);
-      font-weight: 700;
-    }
+.prediction-card-wrapper {
+  position: relative;
+  margin-bottom: 16px;
+}
 
-    tr:last-child td {
-      border-bottom: none;
-    }
+.prediction-card {
+  padding: 18px 15px;
+  border: 1.5px solid rgba(212, 175, 55, 0.38);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffcf5 100%);
+  box-shadow: 0 12px 35px rgba(120, 90, 40, 0.1);
+  position: relative;
+}
 
-    .research-only {
-      display: none;
-    }
+.card-brand-tag {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  font-size: 0.41rem;
+  font-weight: 700;
+  color: #9a7311;
+  background: linear-gradient(135deg, rgba(255,248,230,0.95), rgba(255,241,204,0.95));
+  padding: 3.5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 3.5px;
+  box-shadow: 0 2px 5.5px rgba(212, 175, 55, 0.15);
+}
 
-    body.mode-research .research-only {
-      display: block;
-    }
+.card-top-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4.5px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px dashed #ebdcb8;
+  padding-bottom: 9px;
+  padding-right: 102px;
+}
 
-    .status-banner {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      padding: 8px 12px;
-      background: var(--bg-card);
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
+.card-date {
+  font-size: 0.47rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.2px;
+}
 
-    .digit-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      font-weight: 700;
-      margin-right: 6px;
-      color: #e0f2fe;
-    }
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6.5px;
+}
 
-    .shadow-pill {
-      background: rgba(52, 211, 153, 0.15);
-      border-color: rgba(52, 211, 153, 0.45);
-      color: #d1fae5;
-    }
+.card-flag {
+  font-size: 1.35rem;
+  line-height: 1;
+}
 
-    @media (max-width: 640px) {
-      body {
-        padding: 12px;
-      }
-      header.topbar {
-        padding: 14px;
-      }
-    }
-  </style>
+.card-lottery-name {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #322c23;
+  letter-spacing: -0.2px;
+  /* Preserve the user's intentional censored/struck display-label treatment. */
+  text-decoration-line: line-through;
+  text-decoration-color: #000;
+  text-decoration-thickness: 2px;
+}
+
+.hero-digits-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.digit-box-item {
+  width: 68px;
+  height: 68px;
+  background: #fff;
+  border: 1.5px solid #dfd1b0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 14px rgba(0,0,0,0.03);
+}
+
+.digit-circle {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 3.5px;
+  box-shadow: 0 2.5px 7px rgba(0,0,0,0.12);
+}
+
+.digit-gold .digit-circle { background: var(--gold-grad); }
+.digit-silver .digit-circle { background: var(--silver-grad); }
+
+.digit-rate {
+  font-size: 0.38rem;
+  color: #726758;
+  font-weight: 700;
+}
+
+.pairs-grid-box {
+  background: #fff;
+  border: 1.5px solid #dfd1b0;
+  border-radius: 12px;
+  padding: 12px 9px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  margin-top: 12px;
+  box-shadow: 0 5px 18px rgba(120, 90, 40, 0.05);
+}
+
+.pair-badge {
+  background: #fff;
+  border: 1px solid #ebdcb8;
+  border-radius: 8px;
+  padding: 7px 3.5px;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.pair-badge.highlight-top1 {
+  background: linear-gradient(135deg, rgba(255,248,230,0.98), rgba(255,243,214,0.98));
+  border: 1.5px solid #d4af37;
+  box-shadow: 0 2.5px 7px rgba(212, 175, 55, 0.2);
+}
+
+.pair-badge.highlight-top2 {
+  background: linear-gradient(135deg, rgba(245,247,250,0.98), rgba(230,235,240,0.98));
+  border: 1.5px solid #a8b2bc;
+  box-shadow: 0 2.5px 7px rgba(168, 178, 188, 0.2);
+}
+
+.pair-badge.highlight-top3 {
+  background: linear-gradient(135deg, rgba(253,242,242,0.98), rgba(248,230,230,0.98));
+  border: 1.5px solid #b76e79;
+  box-shadow: 0 2.5px 7px rgba(183, 110, 121, 0.2);
+}
+
+.pair-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #322c23;
+  display: block;
+  margin-bottom: 1.5px;
+}
+
+.highlight-top1 .pair-num { color: #8a650d; }
+.highlight-top2 .pair-num { color: #4a525d; }
+.highlight-top3 .pair-num { color: #7d3f48; }
+
+.pair-pct {
+  font-size: 0.35rem;
+  color: #827768;
+  font-weight: 600;
+  display: block;
+}
+
+.card-action-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 7px;
+  margin-bottom: 15px;
+}
+
+.screenshot-btn {
+  background: linear-gradient(135deg, #c49828, #8c6511);
+  color: #fff;
+  border: 0;
+  padding: 5.5px 13px;
+  border-radius: 8.5px;
+  font-size: 0.48rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4.5px;
+  box-shadow: 0 3px 8px rgba(140, 101, 17, 0.25);
+}
+
+.screenshot-btn:active {
+  transform: scale(0.97);
+}
+
+.summary-table-container {
+  overflow-x: auto;
+  margin-bottom: 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px;
+  box-shadow: var(--shadow-lux);
+}
+
+table.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.45rem;
+  min-width: 280px;
+}
+
+table.audit-table th,
+table.audit-table td {
+  border: 1px solid #f0e6d6;
+  padding: 6px 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+table.audit-table th {
+  background: #faf5eb;
+  color: #78590f;
+  font-weight: 700;
+}
+
+.badge-hit {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #a5d6a7;
+  padding: 1px 5px;
+  border-radius: 99px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.badge-miss {
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid #ef9a9a;
+  padding: 1px 5px;
+  border-radius: 99px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.badge-warn {
+  background: #fff3e0;
+  color: #e65100;
+  border: 1px solid #ffe0b2;
+  padding: 1px 5px;
+  border-radius: 99px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 15px;
+  transform: translate(-50%, 30px);
+  opacity: 0;
+  padding: 6px 12px;
+  border-radius: 99px;
+  color: #fff;
+  background: #846210;
+  font-size: 0.5rem;
+  font-weight: 600;
+  transition: all 0.25s ease;
+  pointer-events: none;
+  z-index: 999;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  white-space: nowrap;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+
+/* V57.3 Research Batch Diagnostics — read-only, no prediction-path changes */
+.research-batch-panel{background:#fffdf8;border:1px solid rgba(212,175,55,.38);border-radius:12px;padding:10px;margin:10px 0;box-shadow:0 4px 14px rgba(120,90,40,.06)}
+.research-batch-panel h3{font-size:.62rem;color:#78590f;margin:0 0 7px;font-weight:800}
+.research-batch-note{font-size:.45rem;line-height:1.55;color:#766b5b;margin:5px 0}
+.research-batch-progress{height:7px;background:#eee8dc;border-radius:9px;overflow:hidden;margin:7px 0}
+.research-batch-progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#d4af37,#8c6511);transition:width .2s}
+.research-batch-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.research-batch-kpi{border:1px solid #eee4cf;border-radius:8px;padding:7px;background:#fff}
+.research-batch-kpi b{display:block;font-size:.82rem;color:#8c6511}
+.research-batch-kpi span{font-size:.42rem;color:#786f61}
+.research-batch-table-wrap{overflow:auto;max-height:540px;border:1px solid #eee4cf;border-radius:8px}
+.research-batch-table{border-collapse:collapse;width:100%;min-width:780px;font-size:.43rem}
+.research-batch-table th{position:sticky;top:0;background:#f6efdf;color:#60480c;z-index:1}
+.research-batch-table th,.research-batch-table td{padding:5px 6px;border-bottom:1px solid #eee8dc;text-align:center;white-space:nowrap}
+.research-batch-table td:first-child,.research-batch-table th:first-child{text-align:left;position:sticky;left:0;background:#fffdf8;z-index:2}
+.research-batch-table th:first-child{background:#f6efdf;z-index:3}
+.research-batch-bad{color:#b3261e;font-weight:800}
+.research-batch-good{color:#23733a;font-weight:800}
+.research-batch-actions{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+.research-batch-actions button{font-size:.46rem;padding:6px 9px;border:1px solid #d8c79f;border-radius:7px;background:#fff;color:#78590f;font-weight:700}
+
+.model-audit-note{font-size:11px;line-height:1.45;color:#64748b;text-align:center;margin:7px 4px 9px;}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style id="v690-clean-research-ui">
+#v690ResearchHome{margin:14px 0 18px;padding:16px;border:1px solid rgba(168,130,45,.28);border-radius:16px;background:linear-gradient(135deg,#fffdf8,#f7f1e5);color:#322c23;box-shadow:0 8px 24px rgba(54,43,21,.06)}
+#v690ResearchHome .v690-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+#v690ResearchHome .v690-kicker{font-size:.68rem;font-weight:800;letter-spacing:.08em;color:#9a741c}
+#v690ResearchHome h2{font-size:1.12rem;margin:4px 0 5px;color:#332b1e}
+#v690ResearchHome p{font-size:.78rem;line-height:1.65;margin:4px 0;color:#6d6252}
+#v690ResearchHome .v690-status{display:inline-flex;align-items:center;gap:6px;border:1px solid #e4c77c;background:#fff8e5;color:#76580d;padding:7px 10px;border-radius:999px;font-size:.7rem;font-weight:800}
+#v690ResearchHome .v690-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+#v690ResearchHome .v690-kpi{padding:10px;border:1px solid #ece3d1;border-radius:11px;background:#fff}
+#v690ResearchHome .v690-kpi b{display:block;font-size:1.3rem;color:#8d6917;font-family:'IBM Plex Mono',monospace}
+#v690ResearchHome .v690-kpi span{font-size:.68rem;color:#766b5b;line-height:1.45;display:block;margin-top:3px}
+#v690ResearchHome .v690-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#v690ResearchHome .v690-card{border:1px solid #e9e1d1;border-radius:12px;padding:11px;background:rgba(255,255,255,.92)}
+#v690ResearchHome .v690-card h3{font-size:.82rem;margin:0 0 5px;color:#423725}
+#v690ResearchHome .v690-card strong{font-family:'IBM Plex Mono',monospace;color:#594414}
+#v690ResearchHome .v690-note{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e8;border:1px solid #ead9ae;font-size:.72rem;line-height:1.65;color:#67542d}
+#v690ResearchHome .v690-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#v690ResearchHome .v690-links a{font-size:.72rem;color:#72540d;font-weight:700;text-decoration:none;border:1px solid #e4d5b4;border-radius:8px;padding:7px 10px;background:#fff}
+#v690ResearchArchive{margin:14px 0;border:1px solid #ddd3c0;border-radius:12px;background:#fff;overflow:hidden}
+#v690ResearchArchive>summary{cursor:pointer;padding:13px 15px;font-size:.82rem;font-weight:800;color:#594414;background:#faf6ed;list-style:none}
+#v690ResearchArchive>summary::-webkit-details-marker{display:none}
+#v690ResearchArchive>summary:before{content:'＋';display:inline-block;margin-right:8px;color:#9a741c}
+#v690ResearchArchive[open]>summary:before{content:'－'}
+#v690ResearchArchive .v690-archive-content{padding:10px 12px;border-top:1px solid #eee5d5}
+#v690ResearchTools{grid-column:1/-1;border:1px solid #e7dcc6;border-radius:10px;background:#fff}
+#v690ResearchTools>summary,#v690ResearchOutputs>summary{cursor:pointer;padding:10px 12px;font-size:.74rem;font-weight:800;color:#705416;list-style:none}
+#v690ResearchTools>summary::-webkit-details-marker,#v690ResearchOutputs>summary::-webkit-details-marker{display:none}
+#v690ResearchTools .v690-tool-grid{display:grid;grid-template-columns:1fr;gap:7px;padding:0 10px 10px}
+#v690ResearchTools button{width:100%;grid-column:1/-1}
+#v690ResearchOutputs{margin:10px 0;border:1px solid #e7dcc6;border-radius:10px;background:#fff}
+#v690ResearchOutputs .v690-output-content{padding:0 10px 10px}
+#v690ResearchOutputs .v690-output-content>div{margin:8px 0}
+@media(max-width:560px){#v690ResearchHome{padding:12px}#v690ResearchHome .v690-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#v690ResearchHome .v690-grid{grid-template-columns:1fr}}
+</style>
+
+<!-- V80.8 CLEAN TABLES: UI-only release. Production lead scorer, pair generator, scoring definitions,
+     date/calendar logic, lottery registry, card markup, flags, colors, sizing and main result tables are unchanged. -->
+<style id="v802-clean-ui">
+  /* Keep the primary workflow: input controls + the original main analysis output. */
+  body > details,
+  body > section,
+  #v690ResearchHome,
+  #v690ResearchOutputs,
+  #v690ResearchTools,
+  #sampleBtn {
+    display: none !important;
+  }
+</style>
+
+
+<style id="v871-simple-interface">
+/* V87.3: declutter research panels ONLY. Preserve the original data-entry area and its controls. */
+body > *:not(.shell) { display:none !important; }
+.shell > #v690ResearchHome, .shell > #mobileAlert, #v690ResearchTools { display:none !important; }
+#simpleUpdatePanel { display:block !important; }
+#resultOutput { margin-top:12px; }
+/* V87.6: production-first layout. Preserve every original input control; explicitly restore sample button hidden by legacy V87.1 CSS. Hide research-only sections. */
+.shell section[id]:not(#simpleUpdatePanel):not(#v800ProspectiveLedger) { display:none !important; }
+#v800ProspectiveLedger { display:block !important; }
+/* Research drawers stay hidden; normal input, process, sample and clear controls remain available. */
+#v861ResearchWorkbench,#v862LeadDiagnostics,#v854Prospective,#v857Prospective,#v858Prospective,#v859AblationLab,#v870SourceAudit,#v870SourceRefreshNotice,#v848NikkeiNotice { display:none !important; }
+@media(max-width:560px){#simpleUpdatePanel{padding:12px}.shell{padding:9px 8px}}
+</style>
+
+<style id="v874-core-controls-restore">
+/* V87.6 corrective override: legacy V87.1 hid #sampleBtn. Keep every core input action visible. */
+#inputData { display:block !important; visibility:visible !important; }
+label[for="inputData"] { display:block !important; visibility:visible !important; }
+#runBtn, #clearBtn { display:inline-flex !important; visibility:visible !important; }
+.actions { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; gap:8px !important; }
+.actions .run { grid-column:auto !important; }
+.actions button { min-width:0; }
+#resultOutput { display:block !important; visibility:visible !important; }
+#downloadUpdatePack { display:block !important; visibility:visible !important; }
+#v800ProspectiveLedger { display:none !important; visibility:hidden !important; }
+</style>
+<style id="v8763-first-paint-guard">
+/* V87.6.3: prevent the D1/D2 research ledger and research panels from flashing before late scripts run. */
+html body #v800ProspectiveLedger,
+html body #v861ResearchWorkbench, html body #v862LeadDiagnostics,
+html body #v854Prospective, html body #v857Prospective,
+html body #v870SourceAudit, html body #v859AblationLab,
+html body #v858DiagnosticLab, html body #v857HazardLab,
+html body #v856HazardLab, html body #v855FormulaEvidence,
+html body #v854ProspectiveLedger, html body #v849LeadResearch,
+html body #v848NikkeiNotice, html body #v843LeadResearchAudit {
+  display:none !important;
+  visibility:hidden !important;
+}
+</style>
+<style id="v8764-clean-controls-and-no-ledger">
+/* Keep the prospective/research ledger out of the rendered document from first paint. */
+#v800ProspectiveLedger,
+#v861ResearchWorkbench,#v862LeadDiagnostics,#v854Prospective,#v857Prospective,#v858Prospective,
+#v859AblationLab,#v870SourceAudit,#v870SourceRefreshNotice,#v848NikkeiNotice,
+#v856HazardLab,#v855FormulaEvidence,#v854ProspectiveLedger,#v849LeadResearch,#v843LeadResearchAudit {
+  display:none !important; visibility:hidden !important; content-visibility:hidden !important;
+}
+.actions { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:10px !important; align-items:stretch !important; }
+.actions #runBtn, .actions #clearBtn { grid-column:auto !important; width:100% !important; min-height:44px !important; display:flex !important; align-items:center !important; justify-content:center !important; border:0 !important; border-radius:10px !important; font:700 .68rem Prompt,sans-serif !important; box-shadow:0 3px 10px rgba(140,101,17,.22) !important; }
+.actions #runBtn { background:linear-gradient(135deg,#c49828,#8c6511) !important; color:#fff !important; }
+.actions #clearBtn { background:linear-gradient(135deg,#8b8173,#62594d) !important; color:#fff !important; }
+</style>
+
+<style id="hide-all-research-panels-final">#v870SourceRefreshNotice,#v848NikkeiNotice,#v862LeadDiagnostics,#v863LeadPositionDiagnostics,#v864PositionResearch,#v865ChronoHoldout,#v866IntegrityResearch,#v850FormulaRegistry,#v806MultiRoundAudit,#v620ProspectiveLedger,#v625SourceAuditPanel,#v622Ledger,#v627LeadFormulaLab,#v630PredictorAudit,#v76ForecastLedger,#v800ProspectiveLedger,#v808NikkeiFocus,#v809Prospective,#v810Lab,#v811Lab,#v812FormulaEvolution,#v814InteractionLab,#v817NikkeiAudit,#v818-combined-hit-audit,#v819-independent-pair-shadow,#v820-day-integrity,#v841LedgerRecovery,#v842NikkeiAccuracyAudit,#v843LeadResearchAudit,#v844Reconciliation,#v845NikkeiShadow,#v849-alltype-note,#v854Prospective,#v855Evidence,#v856HazardLab,#v857HazardLedger,#v858DiagnosticLab,#v859AblationLab,#v870SourceAudit{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}</style>
+<meta name="generator-revision" content="V89.2.0: lead stability weighting, score-rank-preserving pair ensemble, day chronology, transition direction and cross-lead pair-hit rule"><!-- V89.2.0 engineering revision: production lead and pair stability; preserve existing UI and calendar. -->
 </head>
-<body class="mode-clean">
-  <div class="app-container">
-    <header class="topbar">
-      <div class="brand">
-        <h1>เศรษฐีเงินล้าน V85.0 — AllType Adaptive Frequency Shadow Engine</h1>
-        <p>แยก Baseline ใช้งานจริง ออกจาก Shadow / Walk-Forward อย่างชัดเจน พร้อม Guardrail ความซื่อสัตย์ของข้อมูล</p>
+<body>
+<!-- V87.0 additive data refresh: source PDF updated; scoring, prediction, pair generation and existing UI remain unchanged. -->
+<div id="v870SourceRefreshNotice" role="note" style="max-width:600px;margin:8px auto;padding:9px 12px;border:1px solid #0f766e;border-radius:10px;background:#f0fdfa;color:#134e4a;font:12px/1.6 Prompt,sans-serif">
+<strong>V87.0 · อัปเดตแหล่งข้อมูลสถิติล่าสุด</strong><br>
+แหล่งข้อมูล: สถิติล่าสุด.pdf · ข้อมูลถึง 29 พ.ย. 69 · 78 ประเภท · ใช้ตัวอ่าน PDF เดิมของระบบ · ไม่แก้สูตรเลขเด่น/เลขเจาะ/คะแนน/หน้าตาตารางเดิม<br>
+กด “ประมวลผล” ในหน้าหลักเพื่อคำนวณผล BASE, Rolling และงานวิจัย V86.5–V86.6 จากข้อมูลชุดนี้
+</div>
+<div id="v848NikkeiNotice" style="max-width:600px;margin:8px auto;padding:10px 12px;border:2px solid #b8860b;border-radius:10px;background:#fff8e7;color:#463b2c;font:12px/1.6 Prompt,sans-serif"><b>V84.8 · ปรับเฉพาะ “นิคเคอิ ปกติ ทั้งวัน”</b><br>เลขเด่น D1/D2 ของประเภทนี้ใช้ความถี่สะสมแบบนับเลขไม่ซ้ำต่อวันจากวันก่อนหน้าเท่านั้น รวมข้อมูลสองรอบภายในวันเดียวเป็นหนึ่งวัน ไม่รวม VIP/VISA/เช้า/บ่าย ประเภทอื่นคงสูตรเดิม · ผลย้อนหลัง 14/15 เป็นการจำลอง ไม่ใช่การรับประกันอนาคต</div>
+
+<div class="shell">
+  <div class="top">
+    <div class="brand">
+      <div class="logo">เศรษฐี</div>
+      <div>
+        <b>เศรษฐีเงินล้าน Mobile</b>
+        <small>คงช่องป้อนข้อมูลเดิม · V87.6</small>
       </div>
-      <div class="mode-switch" role="tablist" aria-label="โหมดการทำงาน">
-        <button id="btnModeClean" class="mode-btn active" type="button" onclick="setAppMode('clean')">ใช้งานทั่วไป (Clean Mode)</button>
-        <button id="btnModeResearch" class="mode-btn" type="button" onclick="setAppMode('research')">โหมดนักวิจัย (Research Lab)</button>
-      </div>
-    </header>
-
-    <section class="panel">
-      <h2>
-        <span>ตัวกรองและควบคุมการคำนวณ</span>
-        <span id="guardrailBadge" class="badge ok">Guardrail Active</span>
-      </h2>
-      <div class="controls-row">
-        <label for="typeFilter">ประเภทข้อมูล:</label>
-        <select id="typeFilter" onchange="recomputeAll()">
-          <option value="ALL">ทั้งหมด (ALL)</option>
-        </select>
-
-        <label for="windowSize">หน้าต่างวิเคราะห์ (งวด):</label>
-        <input id="windowSize" type="number" min="5" max="200" value="30" onchange="recomputeAll()" />
-
-        <label for="holdoutSize">ทดสอบ Walk-Forward (งวด):</label>
-        <input id="holdoutSize" type="number" min="3" max="100" value="12" onchange="recomputeAll()" />
-
-        <button class="btn primary" type="button" onclick="recomputeAll()">คำนวณใหม่</button>
-        <button class="btn" type="button" onclick="restoreSampleData()">โหลดข้อมูลตัวอย่างเริ่มต้น</button>
-        <button class="btn danger" type="button" onclick="resetShadowMemory()">ล้างเฉพาะ Shadow Memory</button>
-        <button class="btn danger" type="button" onclick="clearAllStoredData()">ล้างข้อมูลทั้งหมด</button>
-      </div>
-      <div id="statusBanner" class="status-banner">พร้อมใช้งาน</div>
-    </section>
-
-    <section class="grid-2">
-      <div class="panel">
-        <h2><span>Production Baseline (เลขเด่นหลัก)</span></h2>
-        <div id="baselineCards" class="cards-grid"></div>
-      </div>
-
-      <div class="panel">
-        <h2><span>Adaptive Frequency Shadow (ผู้ท้าชิงเชิงทดลอง)</span></h2>
-        <div id="shadowCards" class="cards-grid"></div>
-      </div>
-    </section>
-
-    <section class="panel research-only" id="researchSection">
-      <h2>
-        <span>Research Lab — Walk-Forward Validation & Batch Audit</span>
-        <span id="batchSummaryBadge" class="badge warn">Pending</span>
-      </h2>
-      <div class="controls-row">
-        <button class="btn success" type="button" onclick="runResearchBatch()">รันทดสอบ Walk-Forward ทุกหมวด</button>
-        <button class="btn" type="button" onclick="exportAuditJson()">ส่งออกรายงาน Audit (JSON)</button>
-      </div>
-      <div id="researchBatchContainer" class="table-wrap"></div>
-    </section>
-
-    <section class="panel">
-      <h2><span>นำเข้าข้อมูล (CSV / ข้อความดิบ: วันที่, ประเภท, บน, ล่าง)</span></h2>
-      <textarea id="rawDataInput" placeholder="ตัวอย่าง: 01/11/2569, ลาวพัฒนา, 482, 65"></textarea>
-      <div class="controls-row" style="margin-top: 10px;">
-        <button class="btn primary" type="button" onclick="importRawData()">นำเข้าและบันทึกข้อมูล</button>
-      </div>
-      <div id="auditLogBox" class="status-banner" style="margin-top: 10px;">ยังไม่มีบันทึกการนำเข้าล่าสุด</div>
-    </section>
-
-    <section class="panel">
-      <h2><span>ตารางข้อมูลที่ผ่านการตรวจสอบและจัดเรียง (Chronological)</span></h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>วันที่</th>
-              <th>ISO Date</th>
-              <th>ประเภท</th>
-              <th>บน (3 หลัก)</th>
-              <th>ล่าง (2 หลัก)</th>
-              <th>หลักหน่วยบน</th>
-              <th>หลักสิบบน</th>
-              <th>สถานะตรวจ</th>
-            </tr>
-          </thead>
-          <tbody id="recordsTableBody"></tbody>
-        </table>
-      </div>
-    </section>
+    </div>
+    <div class="pill">V87.3</div>
   </div>
 
-  <script>
-    const STORAGE_KEYS = {
-      RECORDS: "setthee_v85_records_v1",
-      BACKUP: "setthee_v85_records_backup_v1",
-      SHADOW_MEM: "setthee_v85_shadow_memory_v1",
-      UI_MODE: "setthee_v85_ui_mode_v1"
-    };
-
-    const SAMPLE_RAW_DATA = [
-      "01/10/2569, ลาวพัฒนา, 314, 28",
-      "04/10/2569, ลาวพัฒนา, 709, 45",
-      "08/10/2569, ลาวพัฒนา, 526, 81",
-      "11/10/2569, ลาวพัฒนา, 193, 64",
-      "15/10/2569, ลาวพัฒนา, 847, 19",
-      "18/10/2569, ลาวพัฒนา, 602, 53",
-      "22/10/2569, ลาวพัฒนา, 275, 90",
-      "25/10/2569, ลาวพัฒนา, 938, 37",
-      "29/10/2569, ลาวพัฒนา, 451, 72",
-      "02/11/2569, ลาวพัฒนา, 764, 16",
-      "05/11/2569, ลาวพัฒนา, 129, 84",
-      "09/11/2569, ลาวพัฒนา, 583, 49",
-      "12/11/2569, ลาวพัฒนา, 360, 25",
-      "16/11/2569, ลาวพัฒนา, 815, 68",
-      "19/11/2569, ลาวพัฒนา, 642, 93",
-      "23/11/2569, ลาวพัฒนา, 297, 11",
-      "26/11/2569, ลาวพัฒนา, 750, 56",
-      "03/10/2569, ฮานอยปกติ, 418, 73",
-      "06/10/2569, ฮานอยปกติ, 692, 14",
-      "10/10/2569, ฮานอยปกติ, 257, 88",
-      "13/10/2569, ฮานอยปกติ, 831, 52",
-      "17/10/2569, ฮานอยปกติ, 504, 39",
-      "20/10/2569, ฮานอยปกติ, 976, 61",
-      "24/10/2569, ฮานอยปกติ, 149, 27",
-      "27/10/2569, ฮานอยปกติ, 628, 95",
-      "31/10/2569, ฮานอยปกติ, 385, 40",
-      "04/11/2569, ฮานอยปกติ, 712, 82",
-      "07/11/2569, ฮานอยปกติ, 463, 18",
-      "11/11/2569, ฮานอยปกติ, 908, 66",
-      "14/11/2569, ฮานอยปกติ, 234, 47",
-      "18/11/2569, ฮานอยปกติ, 579, 91",
-      "21/11/2569, ฮานอยปกติ, 861, 33",
-      "25/11/2569, ฮานอยปกติ, 105, 79"
-    ].join("\n");
-
-    const APP_STATE = {
-      records: [],
-      shadowMemory: {},
-      lastEvaluation: null,
-      lastBatchReport: null,
-      auditSummary: null
-    };
-
-    function escapeHtml(value) {
-      return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function isLeapYearGregorian(year) {
-      return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-    }
-
-    function isValidCalendarDate(gregorianYear, month, day) {
-      if (!Number.isInteger(gregorianYear) || !Number.isInteger(month) || !Number.isInteger(day)) {
-        return false;
-      }
-      if (month < 1 || month > 12) return false;
-      const daysInMonth = [31, isLeapYearGregorian(gregorianYear) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-      return day >= 1 && day <= daysInMonth[month - 1];
-    }
-
-    function normalizeYearToBuddhist(rawYear) {
-      let y = Number(rawYear);
-      if (!Number.isFinite(y)) return null;
-      if (y >= 0 && y < 100) {
-        y += y >= 50 ? 2500 : 2600;
-      }
-      if (y >= 1900 && y <= 2150) {
-        y += 543;
-      }
-      return y;
-    }
-
-    function parseThaiDate(inputStr) {
-      if (typeof inputStr !== "string") return null;
-      const cleaned = inputStr.trim();
-      const match = cleaned.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
-      if (!match) return null;
-
-      const day = Number(match[1]);
-      const month = Number(match[2]);
-      const buddhistYear = normalizeYearToBuddhist(match[3]);
-      if (!buddhistYear || buddhistYear < 2443 || buddhistYear > 2693) return null;
-
-      const gregorianYear = buddhistYear - 543;
-      if (!isValidCalendarDate(gregorianYear, month, day)) return null;
-
-      const dd = String(day).padStart(2, "0");
-      const mm = String(month).padStart(2, "0");
-      const iso = `${gregorianYear}-${mm}-${dd}`;
-      const display = `${dd}/${mm}/${buddhistYear}`;
-      const timestamp = Date.UTC(gregorianYear, month - 1, day);
-
-      return { day, month, buddhistYear, gregorianYear, iso, display, timestamp };
-    }
-
-    function normalizeTypeName(rawType) {
-      const s = String(rawType || "").trim().replace(/\s+/g, " ");
-      if (!s) return "ไม่ระบุประเภท";
-      const map = new Map([
-        ["ลาว", "ลาวพัฒนา"],
-        ["สปป.ลาว", "ลาวพัฒนา"],
-        ["ลาว พัฒนา", "ลาวพัฒนา"],
-        ["ฮานอย", "ฮานอยปกติ"],
-        ["ฮานอย ปกติ", "ฮานอยปกติ"]
-      ]);
-      return map.get(s) || s;
-    }
-
-    function sanitizeDigits(rawVal, exactLen) {
-      const digitsOnly = String(rawVal || "").replace(/\D/g, "");
-      if (digitsOnly.length < exactLen) return null;
-      return digitsOnly.slice(-exactLen);
-    }
-
-    function parseLineToRecord(line, lineNo) {
-      const trimmed = String(line || "").trim();
-      if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("//")) {
-        return { ok: false, reason: "บรรทัดว่างหรือคอมเมนต์", lineNo };
-      }
-
-      const parts = trimmed.includes(",")
-        ? trimmed.split(",")
-        : trimmed.split(/\s+/);
-
-      if (parts.length < 4) {
-        return { ok: false, reason: "คอลัมน์ไม่ครบ 4 ส่วน (วันที่, ประเภท, บน, ล่าง)", lineNo };
-      }
-
-      const datePart = parts[0];
-      const bottomPart = parts[parts.length - 1];
-      const topPart = parts[parts.length - 2];
-      const typePart = parts.slice(1, parts.length - 2).join(" ");
-
-      const dateInfo = parseThaiDate(datePart);
-      if (!dateInfo) {
-        return { ok: false, reason: `รูปแบบวันที่ไม่ถูกต้อง (${datePart})`, lineNo };
-      }
-
-      const typeName = normalizeTypeName(typePart);
-      const top3 = sanitizeDigits(topPart, 3);
-      const bottom2 = sanitizeDigits(bottomPart, 2);
-
-      if (!top3 || !bottom2) {
-        return { ok: false, reason: `เลขบน 3 หลักหรือเลขล่าง 2 หลักไม่ถูกต้อง (${topPart} / ${bottomPart})`, lineNo };
-      }
-
-      const topTens = Number(top3[1]);
-      const topUnits = Number(top3[2]);
-      const bottomTens = Number(bottom2[0]);
-      const bottomUnits = Number(bottom2[1]);
-
-      return {
-        ok: true,
-        lineNo,
-        record: {
-          id: `${typeName}__${dateInfo.iso}__${top3}__${bottom2}`,
-          dateDisplay: dateInfo.display,
-          isoDate: dateInfo.iso,
-          timestamp: dateInfo.timestamp,
-          type: typeName,
-          top3,
-          bottom2,
-          topTens,
-          topUnits,
-          bottomTens,
-          bottomUnits,
-          guardrailFlag: "OK (No Hundred-Digit Leakage)"
-        }
-      };
-    }
-
-    function parseRawDataset(rawText) {
-      const lines = String(rawText || "").split(/\r?\n/);
-      const valid = [];
-      const rejected = [];
-
-      lines.forEach((line, idx) => {
-        const res = parseLineToRecord(line, idx + 1);
-        if (res.ok) {
-          valid.push(res.record);
-        } else if (line.trim() && !line.trim().startsWith("#")) {
-          rejected.push({ lineNo: res.lineNo, reason: res.reason, raw: line.trim() });
-        }
-      });
-
-      const dedupMap = new Map();
-      let duplicatesRemoved = 0;
-      for (const rec of valid) {
-        if (dedupMap.has(rec.id)) {
-          duplicatesRemoved += 1;
-        } else {
-          dedupMap.set(rec.id, rec);
-        }
-      }
-
-      const sorted = Array.from(dedupMap.values()).sort((a, b) => {
-        if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
-        return a.id.localeCompare(b.id, "th");
-      });
-
-      return {
-        records: sorted,
-        rejected,
-        duplicatesRemoved,
-        totalLines: lines.length
-      };
-    }
-
-    function safeStorageGet(key) {
-      try {
-        return window.localStorage.getItem(key);
-      } catch (err) {
-        return null;
-      }
-    }
-
-    function safeStorageSet(key, value) {
-      try {
-        window.localStorage.setItem(key, value);
-        return { ok: true };
-      } catch (err) {
-        return { ok: false, error: err && err.name ? err.name : "StorageError" };
-      }
-    }
-
-    function safeStorageRemove(key) {
-      try {
-        window.localStorage.removeItem(key);
-        return true;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    function persistRecordsWithBackup(records) {
-      const existing = safeStorageGet(STORAGE_KEYS.RECORDS);
-      if (existing) {
-        safeStorageSet(STORAGE_KEYS.BACKUP, existing);
-      }
-      return safeStorageSet(STORAGE_KEYS.RECORDS, JSON.stringify(records));
-    }
-
-    function resetRuntimeGlobals() {
-      APP_STATE.lastEvaluation = null;
-      APP_STATE.lastBatchReport = null;
-      window.__SETITHEE_AUDIT__ = {
-        version: "V85.0",
-        updatedAt: new Date().toISOString(),
-        guardrail: "STRICT_UNITS_AND_TENS_ONLY_NO_HUNDRED_LEAK"
-      };
-    }
-
-    function extractCandidateDigits(record) {
-      return [record.topTens, record.topUnits, record.bottomTens, record.bottomUnits];
-    }
-
-    function computeDigitStats(sliceRecords) {
-      const counts = Array(10).fill(0);
-      const lastSeenIndex = Array(10).fill(-1);
-
-      sliceRecords.forEach((rec, idx) => {
-        const digits = extractCandidateDigits(rec);
-        digits.forEach((d) => {
-          counts[d] += 1;
-          lastSeenIndex[d] = idx;
-        });
-      });
-
-      const n = sliceRecords.length;
-      const gaps = counts.map((cnt, d) => {
-        if (n === 0) return 0;
-        if (lastSeenIndex[d] === -1) return n;
-        return (n - 1) - lastSeenIndex[d];
-      });
-
-      return { counts, gaps, totalDraws: n };
-    }
-
-    function predictBaselineTopDigits(historySlice, count = 3) {
-      const { counts, gaps } = computeDigitStats(historySlice);
-      const ranked = Array.from({ length: 10 }, (_, d) => ({
-        digit: d,
-        count: counts[d],
-        gap: gaps[d]
-      })).sort((a, b) => {
-        if (b.count !== a.count) return b.count - a.count;
-        if (b.gap !== a.gap) return b.gap - a.gap;
-        return a.digit - b.digit;
-      });
-
-      return {
-        digits: ranked.slice(0, count).map((x) => x.digit),
-        ranked,
-        model: "Production Baseline (Frequency + Gap Tie-Breaker)"
-      };
-    }
-
-    function predictAdaptiveShadowDigits(historySlice, shadowMemForType, count = 3) {
-      const { counts, gaps, totalDraws } = computeDigitStats(historySlice);
-      const decayFactor = 0.92;
-      const weightedScores = Array(10).fill(0);
-
-      historySlice.forEach((rec, idx) => {
-        const age = Math.max(0, totalDraws - 1 - idx);
-        const weight = Math.pow(decayFactor, age);
-        extractCandidateDigits(rec).forEach((d) => {
-          weightedScores[d] += weight;
-        });
-      });
-
-      const learnedBonus = Array.isArray(shadowMemForType?.bonus) && shadowMemForType.bonus.length === 10
-        ? shadowMemForType.bonus
-        : Array(10).fill(0);
-
-      const scored = Array.from({ length: 10 }, (_, d) => {
-        const overdueBoost = Math.min(gaps[d], 12) * 0.12;
-        const score = weightedScores[d] + overdueBoost + learnedBonus[d];
-        return {
-          digit: d,
-          score: Number(score.toFixed(4)),
-          rawCount: counts[d],
-          gap: gaps[d],
-          bonus: Number(learnedBonus[d].toFixed(3))
-        };
-      }).sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        if (b.gap !== a.gap) return b.gap - a.gap;
-        return a.digit - b.digit;
-      });
-
-      return {
-        digits: scored.slice(0, count).map((x) => x.digit),
-        scored,
-        model: "Adaptive Frequency Shadow (Exponential Decay + Overdue + Shadow Memory)"
-      };
-    }
-
-    function evaluateWalkForward(seriesRecords, typeKey, windowSize, holdoutSize) {
-      const safeWin = Math.max(3, Math.min(Number(windowSize) || 30, Math.max(3, seriesRecords.length - 1)));
-      const safeHold = Math.max(1, Math.min(Number(holdoutSize) || 12, Math.max(1, seriesRecords.length - safeWin)));
-
-      const startIdx = Math.max(safeWin, seriesRecords.length - safeHold);
-      const evalSteps = Math.max(0, seriesRecords.length - startIdx);
-
-      if (evalSteps === 0 || seriesRecords.length < 4) {
-        return {
-          type: typeKey,
-          steps: 0,
-          baselineHits: 0,
-          shadowHits: 0,
-          baselineRate: 0,
-          shadowRate: 0,
-          shadowDelta: 0
-        };
-      }
-
-      let baselineHits = 0;
-      let shadowHits = 0;
-      const tempBonus = Array(10).fill(0);
-
-      for (let i = startIdx; i < seriesRecords.length; i++) {
-        const winStart = Math.max(0, i - safeWin);
-        const trainSlice = seriesRecords.slice(winStart, i);
-        const targetRec = seriesRecords[i];
-        const actualDigits = new Set(extractCandidateDigits(targetRec));
-
-        const basePred = predictBaselineTopDigits(trainSlice, 3);
-        const shadowPred = predictAdaptiveShadowDigits(trainSlice, { bonus: tempBonus }, 3);
-
-        const hitBase = basePred.digits.some((d) => actualDigits.has(d));
-        const hitShadow = shadowPred.digits.some((d) => actualDigits.has(d));
-
-        if (hitBase) baselineHits += 1;
-        if (hitShadow) shadowHits += 1;
-
-        for (let d = 0; d < 10; d++) {
-          if (actualDigits.has(d)) {
-            tempBonus[d] = Math.min(1.5, tempBonus[d] + 0.15);
-          } else {
-            tempBonus[d] = Math.max(-0.5, tempBonus[d] - 0.05);
-          }
-        }
-      }
-
-      const baselineRate = Number(((baselineHits / evalSteps) * 100).toFixed(2));
-      const shadowRate = Number(((shadowHits / evalSteps) * 100).toFixed(2));
-      const shadowDelta = Number((shadowRate - baselineRate).toFixed(2));
-
-      return {
-        type: typeKey,
-        steps: evalSteps,
-        baselineHits,
-        shadowHits,
-        baselineRate,
-        shadowRate,
-        shadowDelta
-      };
-    }
-
-    function getFilteredRecords() {
-      const selectedType = document.getElementById("typeFilter").value;
-      if (!selectedType || selectedType === "ALL") {
-        return APP_STATE.records;
-      }
-      return APP_STATE.records.filter((r) => r.type === selectedType);
-    }
-
-    function updateTypeFilterOptions() {
-      const selectEl = document.getElementById("typeFilter");
-      const previousVal = selectEl.value || "ALL";
-      const types = Array.from(new Set(APP_STATE.records.map((r) => r.type))).sort((a, b) => a.localeCompare(b, "th"));
-
-      selectEl.innerHTML = `<option value="ALL">ทั้งหมด (ALL)</option>` +
-        types.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
-
-      if (types.includes(previousVal) || previousVal === "ALL") {
-        selectEl.value = previousVal;
-      } else {
-        selectEl.value = "ALL";
-      }
-    }
-
-    function renderDigitPills(digits, isShadow = false) {
-      if (!Array.isArray(digits) || digits.length === 0) {
-        return `<span class="stat-sub">ไม่มีข้อมูล</span>`;
-      }
-      const cls = isShadow ? "digit-pill shadow-pill" : "digit-pill";
-      return digits.map((d) => `<span class="${cls}">${escapeHtml(d)}</span>`).join("");
-    }
-
-    function recomputeAll() {
-      resetRuntimeGlobals();
-      updateTypeFilterOptions();
-
-      const filtered = getFilteredRecords();
-      const selectedType = document.getElementById("typeFilter").value || "ALL";
-      const windowSize = Math.max(5, Math.min(200, Number(document.getElementById("windowSize").value) || 30));
-      const holdoutSize = Math.max(3, Math.min(100, Number(document.getElementById("holdoutSize").value) || 12));
-
-      const slice = filtered.slice(-windowSize);
-      const basePred = predictBaselineTopDigits(slice, 3);
-
-      const memKey = selectedType;
-      if (!APP_STATE.shadowMemory[memKey]) {
-        APP_STATE.shadowMemory[memKey] = { bonus: Array(10).fill(0), updates: 0 };
-      }
-      const shadowPred = predictAdaptiveShadowDigits(slice, APP_STATE.shadowMemory[memKey], 3);
-      const wfEval = evaluateWalkForward(filtered, selectedType, windowSize, holdoutSize);
-
-      APP_STATE.lastEvaluation = {
-        type: selectedType,
-        totalRecords: filtered.length,
-        windowUsed: slice.length,
-        basePred,
-        shadowPred,
-        wfEval
-      };
-
-      window.__SETITHEE_AUDIT__.lastEvaluation = APP_STATE.lastEvaluation;
-
-      document.getElementById("baselineCards").innerHTML = `
-        <div class="stat-card">
-          <div class="stat-label">เลขเด่นหลัก (Top 3)</div>
-          <div style="margin-top: 6px;">${renderDigitPills(basePred.digits, false)}</div>
-          <div class="stat-sub">อิง ${slice.length} งวดล่าสุด (${escapeHtml(selectedType)})</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Walk-Forward Baseline</div>
-          <div class="stat-value">${wfEval.baselineRate.toFixed(2)}%</div>
-          <div class="stat-sub">เข้าเป้า ${wfEval.baselineHits} / ${wfEval.steps} งวดทดสอบ</div>
-        </div>
-      `;
-
-      const deltaSign = wfEval.shadowDelta > 0 ? "+" : "";
-      document.getElementById("shadowCards").innerHTML = `
-        <div class="stat-card">
-          <div class="stat-label">เลขเด่น Shadow (Top 3)</div>
-          <div style="margin-top: 6px;">${renderDigitPills(shadowPred.digits, true)}</div>
-          <div class="stat-sub">โหมดทดลอง (ไม่ปนกับ Baseline)</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Shadow vs Baseline Delta</div>
-          <div class="stat-value" style="color: ${wfEval.shadowDelta >= 0 ? "var(--accent-2)" : "var(--warn)"}">${deltaSign}${wfEval.shadowDelta.toFixed(2)}%</div>
-          <div class="stat-sub">Shadow: ${wfEval.shadowRate.toFixed(2)}% (${wfEval.shadowHits}/${wfEval.steps})</div>
-        </div>
-      `;
-
-      document.getElementById("statusBanner").textContent =
-        `ประเภท: ${selectedType} | ข้อมูลทั้งหมด: ${filtered.length} งวด | หน้าต่างคำนวณ: ${slice.length} งวด | Walk-Forward: ${wfEval.steps} งวด`;
-
-      renderRecordsTable(filtered);
-    }
-
-    function renderRecordsTable(records) {
-      const tbody = document.getElementById("recordsTableBody");
-      if (!Array.isArray(records) || records.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color: var(--text-muted);">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = records.map((rec, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td>${escapeHtml(rec.dateDisplay)}</td>
-          <td>${escapeHtml(rec.isoDate)}</td>
-          <td>${escapeHtml(rec.type)}</td>
-          <td><strong>${escapeHtml(rec.top3)}</strong></td>
-          <td><strong>${escapeHtml(rec.bottom2)}</strong></td>
-          <td>${escapeHtml(rec.topUnits)}</td>
-          <td>${escapeHtml(rec.topTens)}</td>
-          <td><span class="badge ok">${escapeHtml(rec.guardrailFlag)}</span></td>
-        </tr>
-      `).join("");
-    }
-
-    function runResearchBatch() {
-      const windowSize = Math.max(5, Math.min(200, Number(document.getElementById("windowSize").value) || 30));
-      const holdoutSize = Math.max(3, Math.min(100, Number(document.getElementById("holdoutSize").value) || 12));
-
-      const grouped = new Map();
-      grouped.set("ALL", APP_STATE.records);
-      for (const rec of APP_STATE.records) {
-        if (!grouped.has(rec.type)) grouped.set(rec.type, []);
-        grouped.get(rec.type).push(rec);
-      }
-
-      const rows = [];
-      for (const [typeName, list] of grouped.entries()) {
-        rows.push(evaluateWalkForward(list, typeName, windowSize, holdoutSize));
-      }
-
-      APP_STATE.lastBatchReport = {
-        generatedAt: new Date().toISOString(),
-        windowSize,
-        holdoutSize,
-        results: rows
-      };
-      window.__SETITHEE_AUDIT__.lastBatchReport = APP_STATE.lastBatchReport;
-
-      document.getElementById("batchSummaryBadge").className = "badge ok";
-      document.getElementById("batchSummaryBadge").textContent = `Completed (${rows.length} groups)`;
-
-      document.getElementById("researchBatchContainer").innerHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th>กลุ่ม / ประเภท</th>
-              <th>จำนวนงวดทดสอบ</th>
-              <th>Baseline Hits</th>
-              <th>Baseline Rate</th>
-              <th>Shadow Hits</th>
-              <th>Shadow Rate</th>
-              <th>Delta (Shadow - Base)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((r) => {
-              const sign = r.shadowDelta > 0 ? "+" : "";
-              return `
-                <tr>
-                  <td><strong>${escapeHtml(r.type)}</strong></td>
-                  <td>${r.steps}</td>
-                  <td>${r.baselineHits}</td>
-                  <td>${r.baselineRate.toFixed(2)}%</td>
-                  <td>${r.shadowHits}</td>
-                  <td>${r.shadowRate.toFixed(2)}%</td>
-                  <td><strong>${sign}${r.shadowDelta.toFixed(2)}%</strong></td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      `;
-    }
-
-    function exportAuditJson() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        version: "V85.0",
-        recordCount: APP_STATE.records.length,
-        auditSummary: APP_STATE.auditSummary,
-        lastEvaluation: APP_STATE.lastEvaluation,
-        lastBatchReport: APP_STATE.lastBatchReport
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `setthee-v85-audit-${Date.now()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    }
-
-    function importRawData() {
-      const rawText = document.getElementById("rawDataInput").value;
-      const parsed = parseRawDataset(rawText);
-
-      if (parsed.records.length === 0) {
-        document.getElementById("auditLogBox").innerHTML =
-          `<span class="badge err">นำเข้าไม่สำเร็จ</span> ไม่พบข้อมูลที่ถูกต้อง (ปฏิเสธ ${parsed.rejected.length} บรรทัด)`;
-        return;
-      }
-
-      APP_STATE.records = parsed.records;
-      APP_STATE.auditSummary = {
-        importedAt: new Date().toISOString(),
-        validCount: parsed.records.length,
-        rejectedCount: parsed.rejected.length,
-        duplicatesRemoved: parsed.duplicatesRemoved
-      };
-
-      const saveRes = persistRecordsWithBackup(APP_STATE.records);
-      const saveNote = saveRes.ok
-        ? "บันทึกลง localStorage และสำรองข้อมูลเดิมเรียบร้อย"
-        : `คำเตือน: บันทึกลง localStorage ไม่สำเร็จ (${saveRes.error}) แต่ยังคำนวณบนหน่วยความจำได้`;
-
-      document.getElementById("auditLogBox").innerHTML =
-        `<span class="badge ok">นำเข้าสำเร็จ</span> ผ่าน ${parsed.records.length} งวด | ตัดซ้ำ ${parsed.duplicatesRemoved} งวด | ปฏิเสธ ${parsed.rejected.length} บรรทัด — ${escapeHtml(saveNote)}`;
-
-      recomputeAll();
-    }
-
-    function restoreSampleData() {
-      document.getElementById("rawDataInput").value = SAMPLE_RAW_DATA;
-      importRawData();
-    }
-
-    function resetShadowMemory() {
-      APP_STATE.shadowMemory = {};
-      safeStorageRemove(STORAGE_KEYS.SHADOW_MEM);
-      recomputeAll();
-      document.getElementById("auditLogBox").innerHTML =
-        `<span class="badge warn">รีเซ็ต Shadow Memory แล้ว</span> ข้อมูลหลักและข้อมูลการนำเข้ายังคงอยู่ครบ`;
-    }
-
-    function clearAllStoredData() {
-      APP_STATE.records = [];
-      APP_STATE.shadowMemory = {};
-      APP_STATE.auditSummary = null;
-      safeStorageRemove(STORAGE_KEYS.RECORDS);
-      safeStorageRemove(STORAGE_KEYS.BACKUP);
-      safeStorageRemove(STORAGE_KEYS.SHADOW_MEM);
-      document.getElementById("rawDataInput").value = "";
-      recomputeAll();
-      document.getElementById("auditLogBox").innerHTML =
-        `<span class="badge err">ล้างข้อมูลทั้งหมดแล้ว</span> สามารถกด "โหลดข้อมูลตัวอย่างเริ่มต้น" หรือวางข้อมูลใหม่ได้ทันที`;
-    }
-
-    function setAppMode(mode) {
-      const isResearch = mode === "research";
-      document.body.classList.toggle("mode-research", isResearch);
-      document.body.classList.toggle("mode-clean", !isResearch);
-      document.getElementById("btnModeClean").classList.toggle("active", !isResearch);
-      document.getElementById("btnModeResearch").classList.toggle("active", isResearch);
-      safeStorageSet(STORAGE_KEYS.UI_MODE, isResearch ? "research" : "clean");
-      if (isResearch && !APP_STATE.lastBatchReport && APP_STATE.records.length > 0) {
-        runResearchBatch();
-      }
-    }
-
-    function initApp() {
-      const savedMode = safeStorageGet(STORAGE_KEYS.UI_MODE);
-      if (savedMode === "research") {
-        setAppMode("research");
-      } else {
-        setAppMode("clean");
-      }
-
-      const savedRecordsRaw = safeStorageGet(STORAGE_KEYS.RECORDS);
-      if (savedRecordsRaw) {
-        try {
-          const parsedSaved = JSON.parse(savedRecordsRaw);
-          if (Array.isArray(parsedSaved) && parsedSaved.length > 0) {
-            APP_STATE.records = parsedSaved;
-            document.getElementById("rawDataInput").value = parsedSaved
-              .map((r) => `${r.dateDisplay}, ${r.type}, ${r.top3}, ${r.bottom2}`)
-              .join("\n");
-            recomputeAll();
-            return;
-          }
-        } catch (err) {
-          // Fallback to sample data if stored JSON is corrupted
-        }
-      }
-
-      document.getElementById("rawDataInput").value = SAMPLE_RAW_DATA;
-      importRawData();
-    }
-
-    window.addEventListener("DOMContentLoaded", initApp);
-  </script>
-</body>
-</html>
+  <div class="hero">
+    <div class="hero-tag">เศรษฐีเงินล้าน</div>
+    <h1>ระบบวิเคราะห์ลอตเตอรี่อัจฉริยะ <em>(เศรษฐีเงินล้าน)</em></h1>
+    <p>ข้อมูลล่าสุดถูกเตรียมไว้แล้ว · กดประมวลผลเพื่อดูผล หรือดาวน์โหลดไฟล์เพื่อส่งอัปเดตครั้งต่อไป</p>
+  </div>
+
+  <section id="simpleUpdatePanel" style="margin:10px 0 14px;padding:14px;border:1.5px solid #c49828;border-radius:13px;background:#fffdf7;box-shadow:0 5px 16px rgba(120,90,40,.08)">
+    <div style="font-size:.72rem;font-weight:800;color:#8c6511;margin-bottom:5px">ปุ่มสำคัญ · ใช้ส่งข้อมูลให้พัฒนารอบต่อไป</div>
+    <button id="downloadUpdatePack" type="button" style="width:100%;min-height:46px;border:0;border-radius:10px;background:linear-gradient(135deg,#c49828,#8c6511);color:#fff;font:700 .78rem Prompt,sans-serif;cursor:pointer">⬇ ดาวน์โหลดข้อมูลสำหรับอัปเดตครั้งต่อไป</button>
+    <div style="font-size:.62rem;line-height:1.6;color:#766b5b;margin-top:7px">กดปุ่มนี้ แล้วแนบไฟล์ที่ดาวน์โหลดกลับมาในแชททุกครั้งที่ต้องการอัปเดตระบบ · รวมข้อมูลดิบ ผลที่แสดง รายงานที่สร้างแล้ว และสมุดบันทึกคำทำนายในเครื่อง (ถ้ามี)</div>
+    <div id="downloadPackStatus" role="status" style="font-size:.62rem;color:#23733a;margin-top:5px"></div>
+  </section>
+
+<section id="v690ResearchHome" aria-label="V72 Research Status">
+ <div class="v690-head"><div><div class="v690-kicker">V72.0 · CLEAN RESEARCH RELEASE</div><h2>ศูนย์ควบคุมการวิจัยเลขเด่น</h2><p>แยก Production / Shadow / Prospective ชัดเจน · ไม่เพิ่มสูตรทดลองทับซ้อน · คงเลขเด่น D1/D2 และเลขเจาะ 10 คู่ตามเดิม</p></div><span class="v690-status">● Production คงสูตรเดิม</span></div>
+ <div class="v690-kpis">
+  <div class="v690-kpi"><b>78</b><span>ประเภทหวยในทะเบียนมาตรฐาน</span></div>
+  <div class="v690-kpi"><b>2,450</b><span>แถวผลตัวเลขต้นทาง · ถึง 18 พ.ย. 2569</span></div>
+  <div class="v690-kpi"><b>0</b><span>แถว invalid / orphan / duplicate / conflict</span></div>
+  <div class="v690-kpi"><b>18</b><span>รายการงดออกผล · ไม่ถูกนับเป็นผลตัวเลข</span></div>
+ </div>
+ <div class="v690-grid">
+  <article class="v690-card"><h3>Production Baseline</h3><p><strong>59.42% · 1,085 / 1,826</strong></p><p>สูตรเดิมยังเป็นตัวอ้างอิง การคงสูตรเดิมไม่ใช่การรับรองว่าจะชนะผลสุ่มในอนาคต</p></article>
+  <article class="v690-card"><h3>V70.0 · Challenger ถูกปฏิเสธ</h3><p><strong>60.04% · 296 / 493</strong></p><p>ต่ำกว่า Baseline 61.46% อยู่ 1.42 จุด · Help 8 / Hurt 15 / Tie 470 · McNemar p = 0.210</p></article>
+  <article class="v690-card"><h3>V71.0 · สมุดคำทำนายเดิม</h3><p><strong>78 ประเภท · 78 แถว</strong></p><p>สร้างจากข้อมูลถึง 18 พ.ย. 2569 แต่ target เป็น NEXT_DRAW โดยไม่มีวันงวดที่ยืนยัน จึงไม่ถือเป็นคำทำนาย active สำหรับงวดปัจจุบัน</p></article>
+  <article class="v690-card"><h3>กฎ Production ที่ล็อกไว้</h3><p><strong>D1 / D2 + เลขเจาะ 10 คู่</strong></p><p>ไม่แก้ scorer, pair generator, นิยาม Hit, denominator, การแยกประเภท หรือรูปแบบหน้าจอหลัก</p></article>
+ </div>
+ <div class="v690-note"><b>คำตัดสิน V72.0:</b> ไม่ promote V70.0 เพราะผล holdout แย่กว่า baseline และหลักฐานแบบ paired ไม่ผ่านเกณฑ์ รอบนี้จึงไม่แต่งสูตรใหม่ให้ดูเหมือนชนะ แต่ย้ายจุดเน้นไปที่การเก็บคำทำนายก่อนงวดจริงผ่าน V62.3 Public Forecast Interface และ V62.2 Shadow Ledger ซึ่งบังคับระบุประเภท/งวด/cutoff/target time และตรวจ source ซ้ำก่อนล็อก</div>
+ <div class="v690-links"><a href="#v690ResearchArchive">เปิดคลังรายงานวิจัยเดิม</a><a href="#v623PublicForecastPanel">ไปที่ระบบล็อกคำทำนายก่อนงวด</a><a href="#inputData">กลับไปส่วนป้อนข้อมูล</a></div>
+</section>
+
+  <div id="mobileAlert" class="mobile-alert"></div>
+
+  <div class="panel bulkbox">
+    <label for="inputData">
+      <span>วางสถิติจาก PDF (เว้น 1 บรรทัดกั้นแต่ละประเภท):</span>
+      <span id="dataCount" style="color:#b8860b">0 รายการ</span>
+    </label>
+
+    <textarea id="inputData" class="bulk" placeholder="วางสถิติที่นี่ เช่น:&#10;หุ้นดาวโจนส์ | 20 ต.ค. 69&#10;588&#10;85&#10;&#10;หุ้นดาวโจนส์ | 19 ต.ค. 69&#10;603&#10;38"></textarea>
+
+    <div class="actions">
+      <button id="runBtn" class="run" type="button">
+        <span>⚡</span> ประมวลผลข้อมูลล่าสุด
+      </button>
+      <button id="clearBtn" class="clear" type="button">ล้างข้อมูล</button>
+      <details id="v690ResearchTools"><summary>เครื่องมือวิจัยและตรวจสอบขั้นสูง · เปิดเมื่อจำเป็น</summary><div class="v690-tool-grid">
+      <button id="auditBtn" class="sample-btn" type="button" style="grid-column:1 / -1;">ตรวจชื่อประเภท / งดออกผล / ข้อมูลซ้ำ</button>
+      <button id="researchBatchBtn" class="sample-btn" type="button" style="grid-column:1 / -1;">🧪 V61.2 วิจัยเลขเด่น 2 ตัวเป็นหลัก · แยกประเภท · แก้ข้อมูลหลายผลต่อวัน</button>
+      <button id="research579Btn" class="sample-btn" type="button" style="grid-column:1 / -1;">🧬 V59.0 เก็บคะแนน Baseline/Collision แยก + Ablation + Walk-Forward / Holdout</button>
+      <button id="oracle580Btn" class="sample-btn" type="button" style="grid-column:1 / -1;" disabled>🔭 V59.0 Oracle–Student Lab · ต้องรัน V57.9 ก่อน</button>
+      </div></details>
+    </div>
+  </div>
+
+  <div id="resultOutput"></div>
+
+
+<!-- V86.3: adds per-type D1/D2 marginal and joint hit diagnostics to 30-candidate shadow engine; Production scorer and pair rules untouched. -->
+<details id="v861ResearchWorkbench" style="margin:14px 0;border:1px solid rgba(190,150,70,.42);border-radius:14px;background:#fffdf8;padding:10px 14px;">
+ <summary style="cursor:pointer;font-weight:800;color:#78590f;padding:6px 2px;">ห้องวิจัยและตรวจสอบขั้นสูง · เปิดเมื่อทดสอบหรือดูรายงาน</summary>
+<section id="v862LeadDiagnostics" class="panel" style="margin:14px 0;padding:14px;border:1px solid #64748b;border-radius:12px;background:#fff">
+ <h2 style="margin:0 0 6px;font-size:.9rem;color:#334155">V86.2 · วิเคราะห์จุดอ่อนเลขเด่นแยกตามประเภท</h2>
+ <p style="font-size:.7rem;line-height:1.65;color:#64748b;margin:4px 0 10px">อ่านผลจากทะเบียน V85.3 ที่บันทึกไว้เท่านั้น · เป็นการวิเคราะห์ย้อนหลัง 1,826 งวด ไม่ใช่ Prospective · ไม่แก้ D1/D2 Production และไม่แก้ระบบเลขเจาะ</p>
+ <div id="v862Kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin:8px 0"></div>
+ <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0">
+  <input id="v862Search" type="search" placeholder="ค้นหาประเภทหวย…" style="padding:8px;border:1px solid #cbd5e1;border-radius:7px;min-width:180px;flex:1">
+  <select id="v862Filter" style="padding:8px;border:1px solid #cbd5e1;border-radius:7px"><option value="all">ทุกประเภท</option><option value="low50">Hit ต่ำกว่า 50%</option><option value="low55">Hit ต่ำกว่า 55%</option><option value="negative">ต่ำกว่า BASE</option><option value="hurt">Hurt มากกว่า Help</option><option value="streak">หลุดติดกัน ≥ 5</option></select>
+  <select id="v862Sort" style="padding:8px;border:1px solid #cbd5e1;border-radius:7px"><option value="rateAsc">Hit ต่ำ → สูง</option><option value="deltaAsc">Δ เทียบ BASE ต่ำ → สูง</option><option value="hurtDesc">Hurt สูง → ต่ำ</option><option value="nDesc">จำนวนงวดมาก → น้อย</option></select>
+ </div>
+ <div id="v862Meta" style="font-size:.65rem;color:#64748b;margin:4px 0"></div>
+ <div style="overflow:auto;max-height:520px;border:1px solid #e2e8f0;border-radius:8px">
+  <table style="border-collapse:collapse;width:100%;min-width:820px;font-size:.65rem">
+   <thead style="position:sticky;top:0;background:#f1f5f9;z-index:1"><tr>
+    <th style="padding:7px;text-align:left">ประเภท</th><th style="padding:7px">N</th><th style="padding:7px">Adaptive</th><th style="padding:7px">BASE</th><th style="padding:7px">Δ pp</th><th style="padding:7px">Help/Hurt</th><th style="padding:7px">หลุดสูงสุด</th><th style="padding:7px">สูตรเลือกในรายงาน</th><th style="padding:7px">รายละเอียด</th>
+   </tr></thead><tbody id="v862Rows"></tbody>
+  </table>
+ </div>
+ <p style="font-size:.62rem;color:#64748b;line-height:1.6;margin:8px 0 0">เกณฑ์สี/ตัวกรองใช้เพื่อจัดลำดับการตรวจสอบเท่านั้น ไม่ใช่การทำนายงวดถัดไป · ประเภทที่มี N น้อยมีความไม่แน่นอนสูง · สูตรในคอลัมน์รายละเอียดเป็นผลย้อนหลังของทะเบียนเดิม ไม่ได้ยืนยันว่าชนะ BASE ในอนาคต</p>
+ <details style="margin-top:10px"><summary style="cursor:pointer;font-size:.7rem;font-weight:700">แหล่งข้อมูลและข้อจำกัดของรายงาน</summary><pre id="v862Provenance" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.62rem;color:#475569;background:#f8fafc;padding:8px;border-radius:7px"></pre></details>
+</section>
+<script>
+(()=>{
+const R={"version":"V85.3","generatedAt":"2026-11-28T21:56:16.830Z","protocol":"SIMULATED_WALK_FORWARD_NOT_PROSPECTIVE","source":{"types":78,"rows":2450,"latestDates":["16 พ.ย. 69","17 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69","18 พ.ย. 69"],"fingerprint":"fnv1a32-adf37702","fingerprintNote":"FNV-1a 32-bit is a short source label only; SHA-256 below is the integrity digest","sha256":"35dd98b089c0ae3124bfc5c8f6680cce81634c335da7e0329723e38c7f6360d8","sha256Status":"VERIFIED_WEBCRYPTO"},"provenance":{"actualProspectiveLocks":0,"retrospectiveReconstructions":1826,"pairInvariantFailures":0,"lockSemantics":"Historical predictions are reconstructed from prior-only data; they were not actually timestamp-locked before their historical outcomes."},"totals":{"types":78,"outerN":1826,"hits":1065,"baseHits":1085,"help":143,"hurt":163,"tie":1520,"deltaPP":-1.095290251916758},"decision":"NO_PROMOTION_ADAPTIVE_DID_NOT_BEAT_BASE","types":[{"type":"เยอรมัน ปกติ","total":30,"n":22,"hits":9,"rate":40.909090909090914,"baseHits":11,"baseRate":50,"help":1,"hurt":3,"tie":18,"selectedFormula":"FREQ_10","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":4,"maxConsecutiveMisses":4,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":5,"maxConsecutiveHits":3,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":10,"rate":45.45454545454545,"help":2,"hurt":3,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า หลุด เข้า","status":"CANDIDATE"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":11,"rate":50,"help":5,"hurt":5,"tie":12,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า หลุด หลุด","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า หลุด หลุด","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":9,"rate":40.909090909090914,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":5,"maxConsecutiveHits":2,"recent10":"หลุด เข้า หลุด เข้า หลุด หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":11,"rate":50,"help":2,"hurt":2,"tie":18,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"}]},{"type":"ล. พิเศษ","total":30,"n":22,"hits":9,"rate":40.909090909090914,"baseHits":15,"baseRate":68.18181818181817,"help":0,"hurt":6,"tie":16,"selectedFormula":"BASE","status":"SHADOW","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":3,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":7,"tie":10,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด หลุด","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":15,"rate":68.18181818181817,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":15,"rate":68.18181818181817,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":7,"tie":11,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":11,"rate":50,"help":3,"hurt":7,"tie":12,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":6,"tie":13,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":14,"rate":63.63636363636363,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":12,"rate":54.54545454545454,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":15,"rate":68.18181818181817,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":15,"rate":68.18181818181817,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":11,"rate":50,"help":3,"hurt":7,"tie":12,"maxConsecutiveMisses":2,"maxConsecutiveHits":2,"recent10":"หลุด เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด หลุด","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":15,"rate":68.18181818181817,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":6,"tie":12,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"}]},{"type":"ฮ.น HD","total":30,"n":22,"hits":9,"rate":40.909090909090914,"baseHits":12,"baseRate":54.54545454545454,"help":2,"hurt":5,"tie":15,"selectedFormula":"BASE","status":"SHADOW","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":5,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":10,"rate":45.45454545454545,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":11,"rate":50,"help":5,"hurt":6,"tie":11,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":10,"rate":45.45454545454545,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า หลุด หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":5,"maxConsecutiveHits":2,"recent10":"หลุด หลุด เข้า หลุด หลุด หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":11,"rate":50,"help":1,"hurt":2,"tie":19,"maxConsecutiveMisses":6,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":9,"rate":40.909090909090914,"help":1,"hurt":4,"tie":17,"maxConsecutiveMisses":7,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":10,"rate":45.45454545454545,"help":1,"hurt":3,"tie":18,"maxConsecutiveMisses":6,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":10,"rate":45.45454545454545,"help":1,"hurt":3,"tie":18,"maxConsecutiveMisses":6,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":10,"rate":45.45454545454545,"help":4,"hurt":6,"tie":12,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด หลุด เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":11,"rate":50,"help":2,"hurt":3,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":11,"rate":50,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":7,"maxConsecutiveHits":3,"recent10":"หลุด หลุด หลุด หลุด หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":11,"rate":50,"help":1,"hurt":2,"tie":19,"maxConsecutiveMisses":6,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":12,"rate":54.54545454545454,"help":2,"hurt":2,"tie":18,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"หลุด หลุด หลุด หลุด เข้า เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":5,"maxConsecutiveHits":2,"recent10":"หลุด หลุด เข้า หลุด หลุด หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":9,"rate":40.909090909090914,"help":1,"hurt":4,"tie":17,"maxConsecutiveMisses":5,"maxConsecutiveHits":2,"recent10":"หลุด หลุด เข้า หลุด หลุด หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":11,"rate":50,"help":2,"hurt":3,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"}]},{"type":"นิคเคอิ V เช้า","total":30,"n":22,"hits":10,"rate":45.45454545454545,"baseHits":11,"baseRate":50,"help":4,"hurt":5,"tie":13,"selectedFormula":"GAP_4","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":6,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":13,"rate":59.09090909090909,"help":7,"hurt":5,"tie":10,"maxConsecutiveMisses":5,"maxConsecutiveHits":5,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":11,"rate":50,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด หลุด หลุด","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":1,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":14,"rate":63.63636363636363,"help":7,"hurt":4,"tie":11,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":11,"rate":50,"help":5,"hurt":5,"tie":12,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":15,"rate":68.18181818181817,"help":7,"hurt":3,"tie":12,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด หลุด เข้า เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"CANDIDATE"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด หลุด หลุด","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":1,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":1,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":10,"rate":45.45454545454545,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":4,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า หลุด หลุด หลุด หลุด","status":"SHADOW"}]},{"type":"ล. V","total":30,"n":22,"hits":10,"rate":45.45454545454545,"baseHits":15,"baseRate":68.18181818181817,"help":0,"hurt":5,"tie":17,"selectedFormula":"FREQ_10","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":3,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":7,"tie":10,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":14,"rate":63.63636363636363,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":16,"rate":72.72727272727273,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":1,"maxConsecutiveHits":6,"recent10":"หลุด เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด","status":"CANDIDATE"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":1,"maxConsecutiveHits":7,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":16,"rate":72.72727272727273,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":7,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":14,"rate":63.63636363636363,"help":6,"hurt":7,"tie":9,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า เข้า หลุด เข้า เข้า หลุด หลุด หลุด","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":6,"tie":11,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":6,"tie":11,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":6,"tie":11,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":8,"tie":11,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด เข้า หลุด เข้า หลุด หลุด หลุด หลุด","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า หลุด","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":16,"rate":72.72727272727273,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":1,"maxConsecutiveHits":7,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":7,"tie":11,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"หลุด เข้า หลุด เข้า หลุด หลุด เข้า หลุด หลุด หลุด","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด หลุด","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด หลุด","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":16,"rate":72.72727272727273,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":7,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"}]},{"type":"ฮ.น กาชาด","total":30,"n":22,"hits":10,"rate":45.45454545454545,"baseHits":11,"baseRate":50,"help":2,"hurt":3,"tie":17,"selectedFormula":"FREQ_5","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":2,"maxConsecutiveMisses":3,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":11,"rate":50,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":2,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า เข้า เข้า เข้า หลุด เข้า หลุด เข้า","status":"CANDIDATE"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":7,"rate":31.818181818181817,"help":2,"hurt":6,"tie":14,"maxConsecutiveMisses":5,"maxConsecutiveHits":2,"recent10":"หลุด เข้า หลุด หลุด หลุด หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":8,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":10,"rate":45.45454545454545,"help":2,"hurt":3,"tie":17,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":11,"rate":50,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":5,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด หลุด หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":2,"recent10":"เข้า เข้า หลุด หลุด หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":2,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":5,"rate":22.727272727272727,"help":1,"hurt":7,"tie":14,"maxConsecutiveMisses":10,"maxConsecutiveHits":2,"recent10":"หลุด เข้า หลุด หลุด หลุด หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":11,"rate":50,"help":2,"hurt":2,"tie":18,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":9,"rate":40.909090909090914,"help":4,"hurt":6,"tie":12,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า หลุด เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":7,"rate":31.818181818181817,"help":1,"hurt":5,"tie":16,"maxConsecutiveMisses":7,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":11,"rate":50,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":5,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":8,"rate":36.36363636363637,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":2,"recent10":"เข้า เข้า หลุด หลุด หลุด หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"}]},{"type":"ฮ.น ปกติ","total":30,"n":22,"hits":10,"rate":45.45454545454545,"baseHits":12,"baseRate":54.54545454545454,"help":2,"hurt":4,"tie":16,"selectedFormula":"TREND_10","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":2,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด หลุด","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":10,"rate":45.45454545454545,"help":1,"hurt":3,"tie":18,"maxConsecutiveMisses":5,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด หลุด หลุด เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":5,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด หลุด เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":14,"rate":63.63636363636363,"help":3,"hurt":1,"tie":18,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า เข้า หลุด เข้า หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":11,"rate":50,"help":2,"hurt":3,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":14,"rate":63.63636363636363,"help":3,"hurt":1,"tie":18,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"CANDIDATE"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":10,"rate":45.45454545454545,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":5,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"}]},{"type":"หุ้นไทย เที่ยง","total":66,"n":58,"hits":27,"rate":46.55172413793103,"baseHits":31,"baseRate":53.44827586206896,"help":8,"hurt":12,"tie":38,"selectedFormula":"FREQ_3","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":5,"maxConsecutiveMisses":4,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":58,"hits":32,"rate":55.172413793103445,"help":14,"hurt":13,"tie":31,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า หลุด","status":"CANDIDATE"},{"id":"FREQ_5","family":"Frequency","window":5,"n":58,"hits":29,"rate":50,"help":12,"hurt":14,"tie":32,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า หลุด เข้า หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":58,"hits":25,"rate":43.103448275862064,"help":7,"hurt":13,"tie":38,"maxConsecutiveMisses":10,"maxConsecutiveHits":7,"recent10":"เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด หลุด","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":58,"hits":30,"rate":51.724137931034484,"help":11,"hurt":12,"tie":35,"maxConsecutiveMisses":8,"maxConsecutiveHits":6,"recent10":"หลุด หลุด หลุด หลุด หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":58,"hits":30,"rate":51.724137931034484,"help":9,"hurt":10,"tie":39,"maxConsecutiveMisses":5,"maxConsecutiveHits":6,"recent10":"หลุด เข้า หลุด หลุด หลุด หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":58,"hits":30,"rate":51.724137931034484,"help":11,"hurt":12,"tie":35,"maxConsecutiveMisses":5,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":58,"hits":27,"rate":46.55172413793103,"help":12,"hurt":16,"tie":30,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด หลุด เข้า หลุด หลุด หลุด หลุด","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":58,"hits":27,"rate":46.55172413793103,"help":11,"hurt":15,"tie":32,"maxConsecutiveMisses":5,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด หลุด หลุด หลุด เข้า หลุด หลุด","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":58,"hits":27,"rate":46.55172413793103,"help":7,"hurt":11,"tie":40,"maxConsecutiveMisses":10,"maxConsecutiveHits":6,"recent10":"หลุด หลุด หลุด หลุด หลุด หลุด หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":58,"hits":29,"rate":50,"help":8,"hurt":10,"tie":40,"maxConsecutiveMisses":8,"maxConsecutiveHits":6,"recent10":"หลุด เข้า หลุด หลุด หลุด หลุด หลุด หลุด หลุด หลุด","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":58,"hits":27,"rate":46.55172413793103,"help":11,"hurt":15,"tie":32,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า หลุด หลุด เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":58,"hits":28,"rate":48.275862068965516,"help":10,"hurt":13,"tie":35,"maxConsecutiveMisses":5,"maxConsecutiveHits":7,"recent10":"หลุด หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด หลุด","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":58,"hits":27,"rate":46.55172413793103,"help":5,"hurt":9,"tie":44,"maxConsecutiveMisses":5,"maxConsecutiveHits":6,"recent10":"หลุด เข้า หลุด หลุด หลุด หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":58,"hits":31,"rate":53.44827586206896,"help":10,"hurt":10,"tie":38,"maxConsecutiveMisses":5,"maxConsecutiveHits":6,"recent10":"หลุด เข้า หลุด หลุด หลุด หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":58,"hits":25,"rate":43.103448275862064,"help":4,"hurt":10,"tie":44,"maxConsecutiveMisses":5,"maxConsecutiveHits":2,"recent10":"เข้า หลุด เข้า หลุด เข้า หลุด เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":58,"hits":33,"rate":56.896551724137936,"help":11,"hurt":9,"tie":38,"maxConsecutiveMisses":6,"maxConsecutiveHits":6,"recent10":"หลุด เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":58,"hits":30,"rate":51.724137931034484,"help":8,"hurt":9,"tie":41,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":58,"hits":30,"rate":51.724137931034484,"help":11,"hurt":12,"tie":35,"maxConsecutiveMisses":5,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด เข้า หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":58,"hits":30,"rate":51.724137931034484,"help":11,"hurt":12,"tie":35,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":58,"hits":28,"rate":48.275862068965516,"help":9,"hurt":12,"tie":37,"maxConsecutiveMisses":7,"maxConsecutiveHits":6,"recent10":"หลุด หลุด เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"}]},{"type":"อียิปต์","total":29,"n":21,"hits":10,"rate":47.61904761904761,"baseHits":13,"baseRate":61.904761904761905,"help":1,"hurt":4,"tie":16,"selectedFormula":"EWMA_H4","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":4,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":21,"hits":13,"rate":61.904761904761905,"help":2,"hurt":2,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด หลุด เข้า เข้า หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":21,"hits":12,"rate":57.14285714285714,"help":3,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":21,"hits":13,"rate":61.904761904761905,"help":4,"hurt":4,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":21,"hits":13,"rate":61.904761904761905,"help":5,"hurt":5,"tie":11,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":21,"hits":15,"rate":71.42857142857143,"help":5,"hurt":3,"tie":13,"maxConsecutiveMisses":1,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"CANDIDATE"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":21,"hits":11,"rate":52.38095238095239,"help":3,"hurt":5,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":21,"hits":11,"rate":52.38095238095239,"help":3,"hurt":5,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":7,"recent10":"หลุด เข้า เข้า เข้า หลุด หลุด เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":21,"hits":13,"rate":61.904761904761905,"help":4,"hurt":4,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":7,"recent10":"หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":21,"hits":10,"rate":47.61904761904761,"help":3,"hurt":6,"tie":12,"maxConsecutiveMisses":5,"maxConsecutiveHits":5,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด หลุด หลุด หลุด หลุด","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":21,"hits":12,"rate":57.14285714285714,"help":3,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":21,"hits":9,"rate":42.857142857142854,"help":1,"hurt":5,"tie":15,"maxConsecutiveMisses":6,"maxConsecutiveHits":5,"recent10":"หลุด หลุด หลุด หลุด หลุด หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":21,"hits":14,"rate":66.66666666666666,"help":4,"hurt":3,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":21,"hits":13,"rate":61.904761904761905,"help":4,"hurt":4,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":7,"recent10":"หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"}]},{"type":"จีน VISA เช้า","total":30,"n":22,"hits":11,"rate":50,"baseHits":11,"baseRate":50,"help":1,"hurt":1,"tie":20,"selectedFormula":"GAP_4","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":4,"maxConsecutiveMisses":4,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":2,"maxConsecutiveHits":7,"recent10":"เข้า เข้า เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":10,"rate":45.45454545454545,"help":2,"hurt":3,"tie":17,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":10,"rate":45.45454545454545,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า เข้า เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":6,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า เข้า เข้า เข้า หลุด เข้า หลุด เข้า","status":"CANDIDATE"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":9,"rate":40.909090909090914,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":5,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":8,"rate":36.36363636363637,"help":3,"hurt":6,"tie":13,"maxConsecutiveMisses":6,"maxConsecutiveHits":3,"recent10":"หลุด หลุด หลุด เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":9,"rate":40.909090909090914,"help":4,"hurt":6,"tie":12,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด เข้า หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":9,"rate":40.909090909090914,"help":4,"hurt":6,"tie":12,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด เข้า หลุด หลุด หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า เข้า เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"}]},{"type":"ดาวโจนส์ V","total":30,"n":22,"hits":11,"rate":50,"baseHits":14,"baseRate":63.63636363636363,"help":2,"hurt":5,"tie":15,"selectedFormula":"FREQ_10","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":6,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"หลุด หลุด เข้า หลุด หลุด เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":16,"rate":72.72727272727273,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า หลุด เข้า เข้า หลุด เข้า เข้า เข้า เข้า เข้า","status":"CANDIDATE"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":12,"rate":54.54545454545454,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":14,"rate":63.63636363636363,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":12,"rate":54.54545454545454,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":15,"rate":68.18181818181817,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":16,"rate":72.72727272727273,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":11,"rate":50,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"}]},{"type":"นิคเคอิ VISA บ่าย","total":30,"n":22,"hits":11,"rate":50,"baseHits":11,"baseRate":50,"help":3,"hurt":3,"tie":16,"selectedFormula":"EWMA_H2","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":4,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า หลุด หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":14,"rate":63.63636363636363,"help":6,"hurt":3,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":1,"tie":16,"maxConsecutiveMisses":1,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า เข้า หลุด เข้า เข้า หลุด เข้า เข้า","status":"CANDIDATE"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":15,"rate":68.18181818181817,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"หลุด เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":1,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":11,"rate":50,"help":2,"hurt":2,"tie":18,"maxConsecutiveMisses":3,"maxConsecutiveHits":2,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":12,"rate":54.54545454545454,"help":2,"hurt":1,"tie":19,"maxConsecutiveMisses":3,"maxConsecutiveHits":2,"recent10":"หลุด เข้า เข้า หลุด หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":15,"rate":68.18181818181817,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า เข้า เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":15,"rate":68.18181818181817,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า เข้า เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":1,"tie":18,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"}]},{"type":"รัฐบาล ไทย","total":30,"n":22,"hits":11,"rate":50,"baseHits":10,"baseRate":45.45454545454545,"help":2,"hurt":1,"tie":19,"selectedFormula":"FREQ_3","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":4,"maxConsecutiveMisses":3,"lastKnownDate":"16 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":15,"rate":68.18181818181817,"help":6,"hurt":1,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด เข้า หลุด เข้า เข้า หลุด เข้า เข้า เข้า เข้า","status":"CANDIDATE"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด หลุด เข้า หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"หลุด เข้า เข้า หลุด เข้า เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":14,"rate":63.63636363636363,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":14,"rate":63.63636363636363,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":1,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"หลุด เข้า เข้า หลุด เข้า เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":1,"tie":18,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"หลุด เข้า เข้า หลุด เข้า เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":12,"rate":54.54545454545454,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"หลุด หลุด หลุด หลุด เข้า หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า หลุด หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":14,"rate":63.63636363636363,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า หลุด เข้า เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":1,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":11,"rate":50,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า หลุด เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":15,"rate":68.18181818181817,"help":6,"hurt":1,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":4,"recent10":"หลุด เข้า เข้า หลุด เข้า หลุด เข้า เข้า เข้า เข้า","status":"SHADOW"}]},{"type":"อังกฤษ VISA","total":30,"n":22,"hits":11,"rate":50,"baseHits":11,"baseRate":50,"help":3,"hurt":3,"tie":16,"selectedFormula":"FREQ_8","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":3,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":12,"rate":54.54545454545454,"help":5,"hurt":4,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า หลุด หลุด เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า","status":"CANDIDATE"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":10,"rate":45.45454545454545,"help":5,"hurt":6,"tie":11,"maxConsecutiveMisses":5,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":10,"rate":45.45454545454545,"help":5,"hurt":6,"tie":11,"maxConsecutiveMisses":2,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":10,"rate":45.45454545454545,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":2,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":8,"rate":36.36363636363637,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":2,"recent10":"หลุด หลุด เข้า หลุด หลุด เข้า หลุด หลุด หลุด หลุด","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":8,"rate":36.36363636363637,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า หลุด หลุด เข้า หลุด หลุด หลุด หลุด","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":9,"rate":40.909090909090914,"help":4,"hurt":6,"tie":12,"maxConsecutiveMisses":3,"maxConsecutiveHits":2,"recent10":"เข้า หลุด เข้า หลุด หลุด เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":12,"rate":54.54545454545454,"help":6,"hurt":5,"tie":11,"maxConsecutiveMisses":2,"maxConsecutiveHits":2,"recent10":"เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า หลุด เข้า หลุด หลุด","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":13,"rate":59.09090909090909,"help":6,"hurt":4,"tie":12,"maxConsecutiveMisses":5,"maxConsecutiveHits":5,"recent10":"เข้า เข้า เข้า หลุด เข้า เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":3,"recent10":"เข้า หลุด เข้า หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":11,"rate":50,"help":5,"hurt":5,"tie":12,"maxConsecutiveMisses":2,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":11,"rate":50,"help":3,"hurt":3,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า หลุด หลุด เข้า หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"เข้า เข้า เข้า หลุด เข้า เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":2,"recent10":"เข้า หลุด เข้า เข้า หลุด เข้า หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":11,"rate":50,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":2,"recent10":"เข้า หลุด หลุด เข้า หลุด เข้า หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":9,"rate":40.909090909090914,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":2,"recent10":"หลุด เข้า เข้า หลุด เข้า เข้า หลุด หลุด หลุด หลุด","status":"SHADOW"}]},{"type":"ฮ.น พัฒนา","total":30,"n":22,"hits":11,"rate":50,"baseHits":14,"baseRate":63.63636363636363,"help":0,"hurt":3,"tie":19,"selectedFormula":"FREQ_ALL","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":3,"maxConsecutiveMisses":4,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":13,"rate":59.09090909090909,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":7,"maxConsecutiveHits":9,"recent10":"หลุด หลุด หลุด หลุด หลุด หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":15,"rate":68.18181818181817,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า หลุด หลุด เข้า เข้า เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"CANDIDATE"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":12,"rate":54.54545454545454,"help":1,"hurt":3,"tie":18,"maxConsecutiveMisses":5,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด หลุด หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":10,"rate":45.45454545454545,"help":1,"hurt":5,"tie":16,"maxConsecutiveMisses":8,"maxConsecutiveHits":3,"recent10":"เข้า หลุด หลุด หลุด หลุด หลุด หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":12,"rate":54.54545454545454,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":5,"maxConsecutiveHits":6,"recent10":"เข้า หลุด หลุด เข้า หลุด หลุด หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"หลุด หลุด หลุด เข้า หลุด เข้า เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"เข้า หลุด หลุด เข้า เข้า หลุด หลุด หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":3,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า หลุด เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า หลุด หลุด หลุด เข้า หลุด เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":6,"recent10":"เข้า หลุด เข้า เข้า เข้า หลุด เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":3,"maxConsecutiveHits":6,"recent10":"เข้า หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"}]},{"type":"ฮั่งเส็ง V บ่าย","total":30,"n":22,"hits":11,"rate":50,"baseHits":12,"baseRate":54.54545454545454,"help":2,"hurt":3,"tie":17,"selectedFormula":"FREQ_5","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":5,"maxConsecutiveMisses":3,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":14,"rate":63.63636363636363,"help":5,"hurt":3,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":5,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":16,"rate":72.72727272727273,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":11,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า","status":"CANDIDATE"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":3,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":3,"maxConsecutiveHits":10,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":10,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":15,"rate":68.18181818181817,"help":4,"hurt":1,"tie":17,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":15,"rate":68.18181818181817,"help":6,"hurt":3,"tie":13,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":12,"rate":54.54545454545454,"help":2,"hurt":2,"tie":18,"maxConsecutiveMisses":4,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":4,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":16,"rate":72.72727272727273,"help":6,"hurt":2,"tie":14,"maxConsecutiveMisses":2,"maxConsecutiveHits":11,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":14,"rate":63.63636363636363,"help":3,"hurt":1,"tie":18,"maxConsecutiveMisses":3,"maxConsecutiveHits":9,"recent10":"เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด เข้า เข้า","status":"SHADOW"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":12,"rate":54.54545454545454,"help":2,"hurt":2,"tie":18,"maxConsecutiveMisses":4,"maxConsecutiveHits":6,"recent10":"เข้า เข้า หลุด หลุด หลุด หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":15,"rate":68.18181818181817,"help":5,"hurt":2,"tie":15,"maxConsecutiveMisses":2,"maxConsecutiveHits":10,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":14,"rate":63.63636363636363,"help":4,"hurt":2,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด หลุด เข้า","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":16,"rate":72.72727272727273,"help":5,"hurt":1,"tie":16,"maxConsecutiveMisses":2,"maxConsecutiveHits":8,"recent10":"เข้า เข้า หลุด หลุด เข้า เข้า เข้า เข้า เข้า เข้า","status":"SHADOW"}]},{"type":"ฮั่งเส็ง VISA บ่าย","total":30,"n":22,"hits":11,"rate":50,"baseHits":12,"baseRate":54.54545454545454,"help":0,"hurt":1,"tie":21,"selectedFormula":"TREND_10","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":6,"maxConsecutiveMisses":7,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":6,"maxConsecutiveHits":4,"recent10":"หลุด เข้า หลุด หลุด หลุด หลุด หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":7,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด หลุด หลุด หลุด หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_8","family":"Frequency","window":8,"n":22,"hits":9,"rate":40.909090909090914,"help":3,"hurt":6,"tie":13,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด หลุด เข้า หลุด หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"FREQ_10","family":"Frequency","window":10,"n":22,"hits":11,"rate":50,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด เข้า เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"FREQ_20","family":"Frequency","window":20,"n":22,"hits":11,"rate":50,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"FREQ_ALL","family":"Frequency","window":0,"n":22,"hits":10,"rate":45.45454545454545,"help":2,"hurt":4,"tie":16,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H2","family":"EWMA","window":"half-life 2","n":22,"hits":9,"rate":40.909090909090914,"help":4,"hurt":7,"tie":11,"maxConsecutiveMisses":6,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด หลุด หลุด หลุด หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H4","family":"EWMA","window":"half-life 4","n":22,"hits":9,"rate":40.909090909090914,"help":3,"hurt":6,"tie":13,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด เข้า หลุด เข้า หลุด หลุด หลุด หลุด เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H8","family":"EWMA","window":"half-life 8","n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"EWMA_H16","family":"EWMA","window":"half-life 16","n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"GAP_4","family":"Gap+Frequency","window":4,"n":22,"hits":11,"rate":50,"help":4,"hurt":5,"tie":13,"maxConsecutiveMisses":6,"maxConsecutiveHits":5,"recent10":"เข้า เข้า หลุด เข้า หลุด หลุด หลุด หลุด หลุด หลุด","status":"SHADOW"},{"id":"GAP_8","family":"Gap+Frequency","window":8,"n":22,"hits":10,"rate":45.45454545454545,"help":4,"hurt":6,"tie":12,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด เข้า หลุด เข้า หลุด หลุด เข้า หลุด เข้า หลุด","status":"SHADOW"},{"id":"GAP_12","family":"Gap+Frequency","window":12,"n":22,"hits":10,"rate":45.45454545454545,"help":1,"hurt":3,"tie":18,"maxConsecutiveMisses":3,"maxConsecutiveHits":4,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"GAP_20","family":"Gap+Frequency","window":20,"n":22,"hits":11,"rate":50,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า เข้า","status":"SHADOW"},{"id":"TREND_5","family":"Trend","window":5,"n":22,"hits":12,"rate":54.54545454545454,"help":4,"hurt":4,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":4,"recent10":"เข้า หลุด หลุด หลุด หลุด เข้า หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"TREND_10","family":"Trend","window":10,"n":22,"hits":13,"rate":59.09090909090909,"help":3,"hurt":2,"tie":17,"maxConsecutiveMisses":4,"maxConsecutiveHits":5,"recent10":"หลุด หลุด เข้า เข้า หลุด เข้า หลุด เข้า เข้า หลุด","status":"CANDIDATE"},{"id":"TREND_20","family":"Trend","window":20,"n":22,"hits":13,"rate":59.09090909090909,"help":2,"hurt":1,"tie":19,"maxConsecutiveMisses":3,"maxConsecutiveHits":5,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"POSITION_WEIGHTED","family":"Position","window":"all prior","n":22,"hits":11,"rate":50,"help":3,"hurt":4,"tie":15,"maxConsecutiveMisses":3,"maxConsecutiveHits":3,"recent10":"หลุด หลุด เข้า เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"TRANSITION_SHRINK","family":"Transition","window":"all prior","n":22,"hits":9,"rate":40.909090909090914,"help":2,"hurt":5,"tie":15,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด หลุด หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"},{"id":"BLEND_ROBUST","family":"Ensemble","window":"all prior","n":22,"hits":10,"rate":45.45454545454545,"help":3,"hurt":5,"tie":14,"maxConsecutiveMisses":4,"maxConsecutiveHits":3,"recent10":"หลุด เข้า หลุด เข้า หลุด หลุด หลุด เข้า เข้า หลุด","status":"SHADOW"}]},{"type":"หุ้นไทย บ่าย","total":66,"n":58,"hits":30,"rate":51.724137931034484,"baseHits":29,"baseRate":50,"help":10,"hurt":9,"tie":39,"selectedFormula":"FREQ_ALL","status":"CANDIDATE","baselineIntegrity":true,"baselineFallbackN":0,"maxConsecutiveHits":4,"maxConsecutiveMisses":3,"lastKnownDate":"18 พ.ย. 69","formulas":[{"id":"FREQ_3","family":"Frequency","window":3,"n":58,"hits":30,"rate":51.724137931034484,"help":8,"hurt":7,"tie":43,"maxConsecutiveMisses":5,"maxConsecutiveHits":4,"recent10":"เข้า เข้า หลุด หลุด เข้า หลุด หลุด หลุด เข้า เข้า","status":"SHADOW"},{"id":"FREQ_5","family":"Frequency","window":5,"n":58,"hits":29,"rate":50,"help":10,"hurt":10,"tie":38,"maxConsecutiveMisses":5,"maxConsecutiveHits
