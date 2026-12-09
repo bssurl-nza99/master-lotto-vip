@@ -2341,7 +2341,7 @@ function runDataAudit() {
 // V56.02 AUTO-CALIBRATION ENGINE
 // V57.08: modular evolution; lead and pair can be calibrated independently, with chronological holdout guards.
 // Candidate evaluation is strictly chronological: training uses older targets; holdout uses newer targets.
-const SETTHI_APP_VERSION = 'V58.02';
+const SETTHI_APP_VERSION = 'V58.03';
 const CAL_STORAGE_KEY = 'setthi_v58_01_calibration_state';
 const CAL_LEGACY_STORAGE_KEYS = ['setthi_v57_09_calibration_state','setthi_v57_08_calibration_state','setthi_v57_07_calibration_state','setthi_v57_06_calibration_state','setthi_v57_05_calibration_state','setthi_v57_04_calibration_state','setthi_v57_03_calibration_state','setthi_v57_02_calibration_state','setthi_v57_01_calibration_state','setthi_v57_calibration_state','setthi_v56_calibration_state'];
 const CAL_ALLOWED_LEAD_MODES = new Set(['BASELINE','NO_MOMENTUM','NO_MODULO','V78','V78_NO_MARKOV','COUNCIL_ADAPTIVE','CROSS_MODULE_FUSION']);
@@ -2608,7 +2608,8 @@ function calculateCrossModuleFusionScores(records){
       if(i>0&&!seq[i-1].hit){afterMissN++;if(hit)afterMissHit++;}
     }
     const posterior=(hits+baselinePrior*priorN)/(seq.length+priorN);
-    const weight=Math.max(0.80,Math.min(1.20,1+(posterior-baselinePrior)*1.5));
+    const sampleShrink=Math.min(1,Math.sqrt(Math.max(0,seq.length)/12));
+    const weight=Math.max(0.80,Math.min(1.20,1+(posterior-baselinePrior)*1.5*sampleShrink));
     return {name,observations:seq.length,hits,misses,hitRate:seq.length?hits/seq.length:0,
       maxWinStreak:maxWin,maxLossStreak:maxLoss,reboundAfterMissRate:afterMissN?afterMissHit/afterMissN:null,
       reboundAfterMissHits:afterMissHit,reboundAfterMissN:afterMissN,latestHit:seq.length?seq[seq.length-1].hit:null,
@@ -2722,6 +2723,26 @@ function buildRecent15ShadowComparison(records,type,skippedEvents=[]){
   return {windowPolicy:'LATEST_15_PER_TYPE_PRIOR_ONLY_ROLLING',targetsEvaluated:base.targetsEvaluated||0,baseline:base,candidates:results,nonRegressingShadowCandidate:stableCandidate?.name||null,selectionRule:'RATE_BASED_BOTH_METRICS_NON_REGRESSION_MIN_10_LEAD_AND_5_PAIR_EVALUATIONS',productionPromotion:false,warning:'ตัวอย่าง 15 งวดเป็นการตรวจจับสัญญาณระยะสั้นเท่านั้น ไม่ใช่หลักฐานยืนยันความแม่นยำในอนาคต และไม่มีสิทธิ์เปลี่ยนสูตร Production'};
 }
 
+function scoreFoldConsistencyPenalty(foldScores, mode='both'){
+  const folds = Array.isArray(foldScores) ? foldScores.filter(f => (f?.leadN || 0) >= 4) : [];
+  if (folds.length < 2) return 0;
+  const vals = folds.map(f => {
+    const lr = f.leadN ? (f.leadHits / f.leadN) : 0;
+    const pr = f.pairN ? (f.pairHits / f.pairN) : lr;
+    if (mode === 'lead') return lr;
+    if (mode === 'pair') return pr;
+    return (lr + pr) / 2;
+  });
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vals.length;
+  const stdDev = Math.sqrt(variance);
+  return Math.min(0.08, stdDev * 0.25);
+}
+function adjustedCalibrationMetric(x, mode='both'){
+  const base = calibrationMetric(x, mode);
+  const penalty = scoreFoldConsistencyPenalty(x?.foldScores, mode);
+  return Number((base - penalty).toFixed(6));
+}
 function calibrationMetric(x, mode='both'){
   if(mode==='lead') return x.leadRate;
   if(mode==='pair') return x.pairRate;
@@ -2782,7 +2803,7 @@ async function runAutoCalibration(){
         const cand=candidates[ci];
         const score=scoreCalibrationCandidateFolds(records,type,cand,trainStart,trainEnd,3);
         const candidate={...cand,score};
-        if(!best || calibrationMetric(score,mode)>calibrationMetric(best.score,mode)) best=candidate;
+        if(!best || adjustedCalibrationMetric(score,mode)>adjustedCalibrationMetric(best.score,mode)) best=candidate;
         candidateDone++;
         if((ci+1)%BATCH_SIZE===0 || ci===candidates.length-1){
           const pct=Math.round((candidateDone/Math.max(1,candidateTotal+(types.length-done-1)*CAL_CANDIDATES.length))*100);
@@ -2865,7 +2886,7 @@ function rollbackCalibration(){
 // V57.05 Adaptive Quantum-Inspired Compute Fabric (backend research only).
 // Classical CPU only: deterministic branch ensembles, bounded search, finite-value checks,
 // per-module fault isolation, cooperative yielding, and no automatic production promotion.
-const SETTHI_COMPUTE_VERSION = 'V58.02_AUDITED_ENGINE';
+const SETTHI_COMPUTE_VERSION = 'V58.03_INTEGRITY_ENGINE';
 let latestComputeReport = null;
 let computeBusy = false;
 function computeDeviceProfile(){
