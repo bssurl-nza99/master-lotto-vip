@@ -2318,18 +2318,7 @@ function analyzeLotteryRecords(records, lotteryType, options = {}) {
       calculateLeadRankingByMode(past, mode, 0, true, false, 'BASELINE')]));
     // Choose only from evidence accumulated on older targets. Ties stay with the
     // incumbent; candidate order is fixed before evaluation.
-    productionLeadSelectedMode = 'INCUMBENT';
-    if (productionLeadEngineStats.INCUMBENT.evaluated >= 8) {
-      const incumbentRate = productionLeadEngineStats.INCUMBENT.hits / productionLeadEngineStats.INCUMBENT.evaluated;
-      let bestRate = incumbentRate;
-      for (const mode of productionLeadCandidateModes) {
-        const st = productionLeadEngineStats[mode];
-        if (st.evaluated >= 8) {
-          const rate = st.hits / st.evaluated;
-          if (rate > bestRate + 1e-12) { bestRate = rate; productionLeadSelectedMode = mode; }
-        }
-      }
-    }
+    productionLeadSelectedMode = selectWalkForwardLeadMode(productionLeadEngineStats, productionLeadCandidateModes, 8);
     productionLeadSelectedAtLastTarget = productionLeadSelectedMode;
     const selectedMaster = productionLeadSelectedMode === 'INCUMBENT' ? incumbentMaster : candidateRanks[productionLeadSelectedMode];
     const topCandidates = [selectedMaster[0].digit, selectedMaster[1].digit];
@@ -2609,14 +2598,7 @@ function analyzeLotteryRecords(records, lotteryType, options = {}) {
     pair: auditPairWinRate
   });
 
-  productionLeadSelectedMode = 'INCUMBENT';
-  if (productionLeadEngineStats.INCUMBENT.evaluated >= 8) {
-    let bestRate = productionLeadEngineStats.INCUMBENT.hits / productionLeadEngineStats.INCUMBENT.evaluated;
-    for (const mode of productionLeadCandidateModes) {
-      const st = productionLeadEngineStats[mode];
-      if (st.evaluated >= 8) { const rate = st.hits / st.evaluated; if (rate > bestRate + 1e-12) { bestRate = rate; productionLeadSelectedMode = mode; } }
-    }
-  }
+  productionLeadSelectedMode = selectWalkForwardLeadMode(productionLeadEngineStats, productionLeadCandidateModes, 8);
   const masterScores = productionLeadSelectedMode === 'INCUMBENT'
     ? calculateLeadRankingByMode(activeRecords, leadVariantMode, incumbentLossStreak, false, false, activeLeadTuning)
     : calculateLeadRankingByMode(activeRecords, productionLeadSelectedMode, 0, true, false, 'BASELINE');
@@ -2751,18 +2733,6 @@ const SETTHI_PRODUCTION_HISTORY_WINDOW = 15;
 
 // V61.26: Fail closed if the immutable Production contract drifts from the runtime policy.
 // Integrity-only safeguard: it does not alter ranking, scores, candidate selection, or UI.
-
-function computeWalkForwardAdaptiveBias(priorScores) {
-  if (!Array.isArray(priorScores) || priorScores.length < 8) {
-    return { bias: 0, priorCount: Array.isArray(priorScores) ? priorScores.length : 0, priorHitRate: null };
-  }
-  const hits = priorScores.reduce((acc, v) => acc + (v ? 1 : 0), 0);
-  const rate = hits / priorScores.length;
-  const centered = rate - 0.5;
-  const bias = Math.max(-0.15, Math.min(0.15, centered * 0.30));
-  return { bias, priorCount: priorScores.length, priorHitRate: rate };
-}
-
 function assertSetthiProductionContract(){
   const registry = SETTHI_PRODUCTION_FORMULA_REGISTRY;
   const pair = registry?.pair;
@@ -2793,6 +2763,34 @@ function assertSetthiProductionContract(){
     throw new Error('SETTHI_PRODUCTION_CONTRACT_DRIFT_V61_25');
   }
   return true;
+}
+function selectWalkForwardLeadMode(engineStats, candidateModes, minEvaluations = 8) {
+  if (!engineStats || !engineStats.INCUMBENT) return 'INCUMBENT';
+  const incumbentSt = engineStats.INCUMBENT;
+  if (incumbentSt.evaluated < minEvaluations) return 'INCUMBENT';
+  let bestMode = 'INCUMBENT';
+  let bestRate = incumbentSt.hits / incumbentSt.evaluated;
+  for (const mode of (candidateModes || [])) {
+    const st = engineStats[mode];
+    if (st && st.evaluated >= minEvaluations) {
+      const rate = st.hits / st.evaluated;
+      if (rate > bestRate + 1e-12) {
+        bestRate = rate;
+        bestMode = mode;
+      }
+    }
+  }
+  return bestMode;
+}
+
+function computeWalkForwardAdaptiveBias(priorScores) {
+  if (!Array.isArray(priorScores) || priorScores.length < 8) return 0;
+  const valid = priorScores.filter(v => typeof v === 'number' && Number.isFinite(v));
+  if (valid.length < 8) return 0;
+  const sum = valid.reduce((acc, v) => acc + v, 0);
+  const rate = sum / valid.length;
+  const rawBias = rate - 0.5;
+  return Math.max(-0.15, Math.min(0.15, rawBias));
 }
 assertSetthiProductionContract();
 const CAL_STORAGE_KEY = 'setthi_v61_pair_audit_expansion_state';
