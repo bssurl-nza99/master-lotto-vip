@@ -2751,6 +2751,18 @@ const SETTHI_PRODUCTION_HISTORY_WINDOW = 15;
 
 // V61.26: Fail closed if the immutable Production contract drifts from the runtime policy.
 // Integrity-only safeguard: it does not alter ranking, scores, candidate selection, or UI.
+
+function computeWalkForwardAdaptiveBias(priorScores) {
+  if (!Array.isArray(priorScores) || priorScores.length < 8) {
+    return { bias: 0, priorCount: Array.isArray(priorScores) ? priorScores.length : 0, priorHitRate: null };
+  }
+  const hits = priorScores.reduce((acc, v) => acc + (v ? 1 : 0), 0);
+  const rate = hits / priorScores.length;
+  const centered = rate - 0.5;
+  const bias = Math.max(-0.15, Math.min(0.15, centered * 0.30));
+  return { bias, priorCount: priorScores.length, priorHitRate: rate };
+}
+
 function assertSetthiProductionContract(){
   const registry = SETTHI_PRODUCTION_FORMULA_REGISTRY;
   const pair = registry?.pair;
