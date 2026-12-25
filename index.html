@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- V33.3 15-DRAW ADAPTIVE CONSENSUS BUILD: immutable formulas, bounded module ranking, chronological Train/Validation/Holdout. -->
+<!-- V34.3 15-DRAW ADAPTIVE CONSENSUS BUILD: immutable formulas, bounded module ranking, chronological Train/Validation/Holdout. -->
 <html lang="th">
 <head>
 <meta charset="UTF-8">
@@ -14,7 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 
-<title>SETTHI Legacy Engine · New Tab UI | Mester Lotto VIP+ — V33.3 15-Draw Adaptive Consensus Build</title>
+<title>SETTHI Legacy Engine · New Tab UI | Mester Lotto VIP+ — V34.3 15-Draw Adaptive Consensus Build</title>
 
 
 <style>
@@ -1207,22 +1207,22 @@ body{touch-action:pan-x pan-y pinch-zoom}
     <div class="logo">VIP</div>
     <div>
       <b>Mester Lotto VIP+</b>
-      <small>Mester Lotto V32.6 Improved Research</small>
+      <small>Mester Lotto V34.3 Improved Research</small>
     </div>
   </div>
 
 
-  <div class="pill">● V32.6 IMPROVED RESEARCH</div>
+  <div class="pill">● V34.3 IMPROVED RESEARCH</div>
 </div>
 
 
 <section class="hero">
-  <span class="hero-tag">MESTER LOTTO MULTI-ANGLE AUDIT V32.6</span>
+  <span class="hero-tag">MESTER LOTTO MULTI-ANGLE AUDIT V34.3</span>
 
 
   <h1>
     Master Audit &
-    <em>เศรษฐีเงินล้าน V32.6</em>
+    <em>เศรษฐีเงินล้าน V34.3</em>
   </h1>
 
 
@@ -1267,7 +1267,7 @@ body{touch-action:pan-x pan-y pinch-zoom}
 
 
     <button id="run" class="run">
-      ⚡ ประมวลผลระบบ V32.6
+      ⚡ ประมวลผลระบบ V34.3
     </button>
 
 
@@ -1298,7 +1298,7 @@ body{touch-action:pan-x pan-y pinch-zoom}
 <div id="expandedAuditPanel"></div>
 <div id="walkForwardPanel"></div>
 <div id="shadowSupportPanel"></div>
-<section id="predictionAuditPanel" class="v326-shadow" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;color:#172033">
+<section id="predictionAuditPanel" class="v326-shadow" style="display:none!important;display:none!important" aria-hidden="true">
  <div class="v326-head"><div><div class="v326-title">Prediction Tracking &amp; Audit — V34.3</div><div class="v326-note">บันทึกผลการประมวลผล ณ เวลานั้นแบบเพิ่มรายการเท่านั้น · เก็บในเบราว์เซอร์เครื่องนี้ · ไม่เปลี่ยนสูตรหรือเลขที่คำนวณ</div></div></div>
  <div class="v326-kpis" id="v34AuditStats"></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
@@ -1313,7 +1313,7 @@ body{touch-action:pan-x pan-y pinch-zoom}
 </section>
 <div id="v58AdvisoryPanel"></div>
 
-<section id="v341PerformancePanel" class="v326-shadow" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;color:#172033">
+<section id="v341PerformancePanel" class="v326-shadow" style="display:none!important;display:none!important" aria-hidden="true">
  <div class="v326-head"><div><div class="v326-title">Category-Level Performance Audit — V34.3</div><div class="v326-note">บันทึกหลักฐานรายสูตรและสัญญาณโมดูล ณ เวลาทำนาย พร้อมวัดผลแยกโมดูลเมื่อมีผลจริง · ไม่มีการแก้สูตรหรือเลขเดิมอัตโนมัติ</div></div></div>
  <div class="v326-kpis" id="v341PerfStats"></div>
  <div class="v326-note" id="v341PerfStatus">ยังไม่มีผลจริงที่จับคู่กับคำทำนาย</div>
@@ -2092,23 +2092,14 @@ function checkHitDetail(
 ========================================================= */
 
 
+let _toastTimer=null;
 function showToast(msg){
-
-
   const toast=$('toast');
-
-
-  if(msg)
-    toast.textContent=msg;
-
-
+  if(!toast) return;
+  if(msg) toast.textContent=msg;
   toast.classList.add('show');
-
-
-  setTimeout(
-    ()=>toast.classList.remove('show'),
-    1800
-  );
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>toast.classList.remove('show'),1800);
 }
 
 
@@ -2320,7 +2311,7 @@ function calculateStability(
 
   const r5=rollingHitRate(history,5);
   const r10=rollingHitRate(history,10);
-  const r20=rollingHitRate(history,20);
+  const r20=history.length>=15?rollingHitRate(history,15):rollingHitRate(history,history.length);
 
 
   const values=[r5,r10,r20];
@@ -2793,6 +2784,15 @@ function auditFormula(
 
   const latestRec=
     resultRecs[resultRecs.length-1];
+  if(!latestRec)
+    return{
+      totalTested:0,hits:0,misses:0,hundredsOnlyCount:0,
+      hitRate:0,recentRate:0,rolling10:0,rolling20:0,
+      adaptiveWindows:{},stability:50,recencyRate:0,
+      maxStreak:0,maxMissStreak:0,curStreak:0,curMissStreak:0,
+      lastHit:true,hitHundredsOnly:false,latestDigits:null,
+      trend:{label:'ข้อมูลยังน้อย',cls:'trend-flat',value:0},history:[]
+    };
 
 
   const latestTop=
@@ -2947,74 +2947,174 @@ function auditFormula(
 ========================================================= */
 
 
-function circularDist10(a, b) {
-  const diff = Math.abs(norm(a) - norm(b));
-  return Math.min(diff, 10 - diff);
-}
-
 function generateFormulaPairs(
   mainDigit,
   otherDigit,
   anchor,
   auditMap,
   lotteryName
-) {
-  const formulaNames = typeof getUniqueFormulaNames === 'function'
-    ? getUniqueFormulaNames(Object.keys(formulas))
-    : Object.keys(formulas);
+){
 
-  const normalRange = [-2, -1, 0, 1, 2].map(off => norm(anchor + off));
-  const isCollided = normalRange.some(num => num === mainDigit || num === otherDigit);
-  const offsets = isCollided ? [-3, -2, -1, 0, 1, 2, 3] : [-2, -1, 0, 1, 2];
-  const poolDigits = offsets.map(off => norm(anchor + off));
 
-  let validUnits = Array.from(new Set(
-    poolDigits.filter(u => u !== mainDigit && u !== otherDigit)
-  ));
+  const formulaNames=
+    Object.keys(formulas);
 
-  if (validUnits.length < 5) {
-    for (let d = 0; d <= 9; d++) {
-      if (d !== mainDigit && d !== otherDigit && !validUnits.includes(d)) {
+
+  const poolDigits=[
+    -2,-1,0,1,2
+  ].map(
+    off=>norm(anchor+off)
+  );
+
+
+  let validUnits=
+    poolDigits.filter(
+      u=>
+        u!==mainDigit &&
+        u!==otherDigit
+    );
+
+
+  validUnits=
+    Array.from(
+      new Set(validUnits)
+    );
+
+
+  if(validUnits.length<5){
+
+
+    for(let d=0;d<=9;d++){
+
+
+      if(
+        d!==mainDigit &&
+        d!==otherDigit &&
+        !validUnits.includes(d)
+      ){
+
+
         validUnits.push(d);
-        if (validUnits.length === 5) break;
+
+
+        if(validUnits.length===5)
+          break;
       }
     }
   }
 
-  const scoredPairs = validUnits.slice(0, 5).map(unit => {
-    const pair = `${mainDigit}${unit}`;
-    let score = 0;
-    formulaNames.forEach(f => {
-      const a = auditMap?.[lotteryName]?.[f];
-      const digits = a?.latestDigits;
-      if (digits && (digits.includes(mainDigit) || digits.includes(unit))) {
-        score += (a.hitRate || 1);
-      }
-    });
-    // แก้บั๊ก Modulo 10: ระยะระหว่าง 0 กับ 9 = 1
-    if (circularDist10(unit, anchor) <= 1) score += 15;
-    return { pair, val: parseInt(pair, 10), score };
-  });
 
-  const sortedByScore = [...scoredPairs].sort((a, b) =>
-    b.score !== a.score ? b.score - a.score : a.val - b.val
-  );
-  const rank1 = sortedByScore[0]?.pair;
-  const rank2 = sortedByScore[1]?.pair;
-  const rank3 = sortedByScore[2]?.pair;
+  const scoredPairs=
+    validUnits
+      .slice(0,5)
+      .map(unit=>{
+
+
+        const pair=
+          `${mainDigit}${unit}`;
+
+
+        let score=0;
+
+
+        formulaNames.forEach(f=>{
+
+
+          const digits=
+            auditMap[lotteryName][f]
+              .latestDigits;
+
+
+          if(
+            digits &&
+            (
+              digits.includes(mainDigit)||
+              digits.includes(unit)
+            )
+          ){
+
+
+            score+=
+              auditMap[lotteryName][f]
+                .hitRate||1;
+          }
+        });
+
+
+        if(
+          Math.abs(unit-anchor)<=1
+        )
+          score+=15;
+
+
+        return{
+          pair,
+          val:parseInt(pair,10),
+          score
+        };
+      });
+
+
+  const sortedByScore=
+    [...scoredPairs].sort(
+      (a,b)=>{
+
+
+        if(b.score!==a.score)
+          return b.score-a.score;
+
+
+        return a.val-b.val;
+      }
+    );
+
+
+  const rank1=
+    sortedByScore[0]?.pair;
+
+
+  const rank2=
+    sortedByScore[1]?.pair;
+
+
+  const rank3=
+    sortedByScore[2]?.pair;
+
 
   return scoredPairs
-    .sort((a, b) => a.val - b.val)
-    .map(item => ({
-      pair: item.pair,
-      val: item.val,
-      score: item.score,
+    .sort(
+      (a,b)=>a.val-b.val
+    )
+    .map(item=>({
+
+
+      pair:item.pair,
+
+
+      val:item.val,
+
+
+      score:item.score,
+
+
       rankClass:
-        item.pair === rank1 ? 'rank-gold' :
-        item.pair === rank2 ? 'rank-silver' :
-        item.pair === rank3 ? 'rank-rosegold' : ''
+        item.pair===rank1
+        ?'rank-gold'
+        :item.pair===rank2
+        ?'rank-silver'
+        :item.pair===rank3
+        ?'rank-rosegold'
+        :''
     }));
 }
+
+
+
+
+/* =========================================================
+   14. BUILD FORMULA CARD
+========================================================= */
+
 
 function buildFormulaPrediction(
   lotteryName,
@@ -4858,7 +4958,7 @@ function generateFixedFormulaReplayPairs(auditMap, lotteryName, d1, d2, anchor){
         const digits=a&&a.latestDigits;
         if(digits&&(digits.includes(mainDigit)||digits.includes(unit))) score+=(a.hitRate||1);
       });
-      if(Math.abs(unit-anchor)<=1) score+=15;
+      if(circularDist10(unit,anchor)<=1) score+=15;
       return {pair,val,score};
     });
     const sorted=[...scored].sort((a,b)=>b.score-a.score||a.val-b.val);
@@ -5343,51 +5443,6 @@ function v58AssessCandidates(rows,prediction){
 /* 15-draw production ranking. Formula definitions remain immutable.
    Use all transitions available inside the latest 15 draws; the next unseen result is the forward test.
    Module evidence breaks exact hit-count ties only and cannot override a higher observed hit count. */
-function v34GetAdaptiveModuleWeights() {
-  const baseWeights = {
-    frequency: 0.25, momentum: 0.20, pair: 0.12,
-    parity: 0.10, range: 0.10, special: 0.08,
-    sumCycle: 0.05, math: 0.10
-  };
-  try {
-    const ledger = v34ReadLedger();
-    const results = (ledger.events || []).filter(e => e.type === 'result' && e.moduleResults);
-    if (!results.length) return baseWeights;
-
-    const keyMap = {
-      positionFrequency: 'frequency',
-      overallFrequency: 'frequency',
-      momentum: 'momentum',
-      pairPatterns: 'pair',
-      crossDrawPairs: 'pair'
-    };
-
-    const stats = {};
-    results.forEach(r => {
-      Object.entries(r.moduleResults || {}).forEach(([mName, m]) => {
-        const fam = keyMap[mName];
-        if (!fam) return;
-        if (!stats[fam]) stats[fam] = { hits: 0, tests: 0 };
-        stats[fam].hits += Number(m.hits) || 0;
-        stats[fam].tests += Number(m.tests) || 0;
-      });
-    });
-
-    const priorRate = 0.40, priorN = 20;
-    const adjusted = { ...baseWeights };
-    Object.entries(stats).forEach(([fam, s]) => {
-      const shrunkRate = (s.hits + priorRate * priorN) / (s.tests + priorN);
-      const multiplier = Math.max(0.70, Math.min(1.35, shrunkRate / priorRate));
-      adjusted[fam] = baseWeights[fam] * multiplier;
-    });
-
-    const sum = Object.values(adjusted).reduce((a, b) => a + b, 0);
-    Object.keys(adjusted).forEach(k => { adjusted[k] = adjusted[k] / sum; });
-    return adjusted;
-  } catch (e) {
-    return baseWeights;
-  }
-}
 function v58CandidateEvidence(rows,digits){
   const neutral={frequency:.5,momentum:.5,pair:.5,parity:.5,range:.5,special:.5,sumCycle:.5,math:.5};
   if(!rows||rows.length<5||!Array.isArray(digits)||digits.length<2) return {score:50,confidence:'ข้อมูลน้อย',families:neutral,draws:rows?.length||0};
@@ -5425,9 +5480,9 @@ function v58CandidateEvidence(rows,digits){
   family.sumCycle=Math.max(0,Math.min(1,1-Math.abs(sum-mode)/9));
   /* Math/Cycle remains neutral until a multiplicity-corrected independent test demonstrates predictive lift. */
   family.math=.5;
-  const weights = v34GetAdaptiveModuleWeights();
+  const weights={frequency:.25,momentum:.20,pair:.12,parity:.10,range:.10,special:.08,sumCycle:.05,math:.10};
   const rawScore=Object.keys(weights).reduce((sum,k)=>sum+family[k]*weights[k],0)*100;
-  const sampleWeight=Math.min(1,Math.sqrt(rows.length/30));
+  const sampleWeight=Math.min(1,Math.sqrt(rows.length/15));
   const score=50+(rawScore-50)*sampleWeight;
   return {score,rawScore,sampleWeight,confidence:rows.length>=30?'พอประเมิน':rows.length>=15?'จำกัด':'ข้อมูลน้อย',families:family,draws:rows.length,windows:windowSizes};
 }
@@ -5437,60 +5492,49 @@ function v58HoldoutRate(history){
   const hits=sample.filter(x=>x.hit).length, ci=v58Wilson(hits,sample.length);
   return {tested:sample.length,hits,rate:v58Rate(hits,sample.length),startIndex:start,share:15,status:sample.length>=10?'ตัวอย่างพอรายงาน':'ตัวอย่างน้อย',ciLow:ci.low,ciHigh:ci.high};
 }
-function v58RankFormulas(formulaNames, audits, rows) {
-  const runtimeRows = (rows || []).slice(-MESTER_RUNTIME_WINDOW);
-  const waiting = { tested: 0, hits: 0, rate: 0, startIndex: 0, share: 0, status: 'รอผลรางวัลรอบถัดไป', ciLow: 0, ciHigh: 100 };
+function v58RankFormulas(formulaNames,audits,rows){
+  const runtimeRows=(rows||[]).slice(-MESTER_RUNTIME_WINDOW);
+  const waiting={tested:0,hits:0,rate:0,startIndex:0,share:0,status:'รอผลรางวัลรอบถัดไป',ciLow:0,ciHigh:100};
 
-  // ค่าเฉลี่ยพื้นฐาน (prior) สำหรับเลขเด่น 2 ตัวใน 4 ตำแหน่ง
-  const priorHitRate = 0.58;
-  const priorStrength = 4; // เทียบเท่าข้อมูลจำลอง 4 งวดเพื่อลดการเหวี่ยง (Winner's Curse)
+  const results=formulaNames.map((name,index)=>{
+    const a=audits[name]||{}, history=a.history||[], hits=history.filter(x=>x.hit).length, n=history.length;
+    const historyScore=v58Rate(hits,n);
+    const stability=Number(a.stability ?? 50);
+    const recency=Number(a.recencyRate ?? historyScore);
+    // คะแนนประธาน (สูตรคณิตศาสตร์บริสุทธิ์): อิงความแม่นยำย้อนหลัง + ความคงที่ + ผลงานล่าสุด
+    const presidentScore=(historyScore*0.70)+(recency*0.20)+(stability*0.10);
 
-  const results = formulaNames.map((name, index) => {
-    const a = audits[name] || {};
-    const history = a.history || [];
-    const hits = history.filter(x => x.hit).length;
-    const n = history.length;
+    const digits=a.latestDigits||[];
+    const evidence=v58CandidateEvidence(runtimeRows,digits);
+    const review=v58AssessCandidates(runtimeRows,{rank1Formula:name,d1:digits[0],d2:digits[1]});
+    const support=review?.counts?.สนับสนุน||0;
+    const oppose=review?.counts?.คัดค้าน||0;
+    const neutral=review?.counts?.เป็นกลาง||0;
 
-    const rawHitRate = v58Rate(hits, n);
-    // Empirical Bayes smoothed hit rate (0-100)
-    const smoothedHitRate = ((hits + priorHitRate * priorStrength) / (n + priorStrength)) * 100;
-    const stability = Number(a.stability ?? 50);
-    const recency = Number(a.recencyRate ?? smoothedHitRate);
+    // กลไกคัดค้านของคณะกรรมการ (Committee Veto Adjustment)
+    const netVote=support-oppose;
+    const sampleScale=Math.min(1,Math.max(0.25,n/12));
+    const vetoPenalty=((oppose>=4 && oppose>support+1)? -6.0 : (netVote * 1.25)) * sampleScale;
 
-    const presidentScore = (smoothedHitRate * 0.65) + (recency * 0.25) + (stability * 0.10);
+    // คะแนนคอนเซนซัสสุดท้าย: ประธาน 60% + กรรมการ 40% + มติสนับสนุน/คัดค้าน
+    const consensusScore=Math.max(0,Math.min(100,(presidentScore*0.60)+(evidence.score*0.40)+vetoPenalty));
 
-    const digits = a.latestDigits || [];
-    const evidence = v58CandidateEvidence(runtimeRows, digits);
-    const review = v58AssessCandidates(runtimeRows, { rank1Formula: name, d1: digits[0], d2: digits[1] });
-    const support = review?.counts?.สนับสนุน || 0;
-    const oppose = review?.counts?.คัดค้าน || 0;
-    const neutral = review?.counts?.เป็นกลาง || 0;
-
-    const netVote = support - oppose;
-    const vetoPenalty = (oppose >= 4 && oppose > support + 1) ? -5.0 : Math.max(-4, Math.min(4, netVote * 1.1));
-    const consensusScore = Math.max(0, Math.min(100, (presidentScore * 0.68) + (evidence.score * 0.32) + vetoPenalty));
-
-    const wf = { tested: n, hits, misses: n - hits, hitRate: rawHitRate, leakageIssues: 0 };
+    const wf={tested:n,hits,misses:n-hits,hitRate:historyScore,leakageIssues:0};
     return {
-      name, index, legacyRate: rawHitRate, historyScore: smoothedHitRate,
-      trainScore: rawHitRate, trainTests: n, validationRate: 0, validationTests: 0,
-      moduleScore: evidence.score,
+      name,index,legacyRate:historyScore,historyScore,
+      trainScore:historyScore,trainTests:n,validationRate:0,validationTests:0,
+      moduleScore:evidence.score,
       presidentScore,
-      committeeVotes: { support, oppose, neutral, netVote, vetoPenalty },
-      composite: consensusScore,
-      holdout: waiting, holdoutDrift: null, walkForward: wf,
-      confidence: evidence.confidence, evidence, hits
+      committeeVotes:{support,oppose,neutral,netVote,vetoPenalty},
+      composite:consensusScore,
+      holdout:waiting,holdoutDrift:null,walkForward:wf,
+      confidence:evidence.confidence,evidence,hits
     };
   });
 
-  results.sort((a, b) =>
-    b.composite - a.composite ||
-    b.historyScore - a.historyScore ||
-    b.hits - a.hits ||
-    b.moduleScore - a.moduleScore ||
-    a.index - b.index
-  );
-  results.forEach((x, i) => x.consensusRank = i + 1);
+  // เรียงตามคะแนนคอนเซนซัสรวม (เลขที่จ่ายออกมายังคงมาจากสูตรคณิตศาสตร์บริสุทธิ์ 100%)
+  results.sort((a,b)=>b.composite-a.composite||b.hits-a.hits||b.moduleScore-a.moduleScore||a.index-b.index);
+  results.forEach((x,i)=>x.consensusRank=i+1);
   return results;
 }
 function v58BuildAdvisory(rows){
@@ -6405,10 +6449,18 @@ function runEngine(){
 
 
 
-      const d1Pairs = generateFormulaPairs(d1, d2, anchor, auditDataMap, lotteryName);
+      const d1Pairs=
+        generatePairsForDigit(
+          d1,
+          d2
+        );
 
 
-      const d2Pairs = generateFormulaPairs(d2, d1, anchor, auditDataMap, lotteryName);
+      const d2Pairs=
+        generatePairsForDigit(
+          d2,
+          d1
+        );
 
 
 
@@ -6910,7 +6962,7 @@ function runEngine(){
 
 
   showToast(
-    '✓ ประมวลผล V32.6 Multi-Angle Audit + Shadow Report สำเร็จ'
+    '✓ ประมวลผล V34.3 Multi-Angle Audit + Shadow Report สำเร็จ'
   );
 }
 
@@ -7609,23 +7661,16 @@ function renderWalkForwardAudit(groups){
 
 
 function csvEscape(value){
+  let str=String(value??'');
+  if(/^[=+\-@	
+]/.test(str)){
+    str="'"+str;
+  }
+  if(/[",
 
-
-  const str=
-    String(
-      value??''
-    );
-
-
-  if(
-    /[",\n]/.test(str)
-  ){
-
-
+]/.test(str)){
     return`"${str.replace(/"/g,'""')}"`;
   }
-
-
   return str;
 }
 
@@ -8183,8 +8228,29 @@ function v34ImportLedger(ev){
   const f=ev.target.files?.[0];if(!f)return;const reader=new FileReader();
   reader.onload=()=>{try{const incoming=JSON.parse(reader.result);if(!incoming||!Array.isArray(incoming.events))throw Error('รูปแบบไฟล์ไม่ถูกต้อง');
     if(incoming.events.length>50000)throw Error('ไฟล์มีรายการมากเกินขีดจำกัด');
-    let added=0;incoming.events.forEach(e=>{if(e&&typeof e.eventId==='string'&&['prediction','result'].includes(e.type)&&v34WriteEvent(e))added++;});
-    showToast('นำเข้าประวัติ '+added+' รายการ · ข้อมูลเก่าที่ไม่มีสัญญาณโมดูลจะไม่ถูกนำไปคิดคะแนนโมดูล');v34RenderLedger();
+    const ledger=v34ReadLedger();
+    const knownIds=new Set(ledger.events.map(x=>x.eventId));
+    let added=0;
+    const toAppend=[];
+    incoming.events.forEach(e=>{
+      if(e&&typeof e.eventId==='string'&&['prediction','result'].includes(e.type)&&!knownIds.has(e.eventId)){
+        knownIds.add(e.eventId);
+        toAppend.push(e);
+        added++;
+      }
+    });
+    if(added>0){
+      ledger.events.push(...toAppend);
+      try{
+        localStorage.setItem(V34_LEDGER_KEY,JSON.stringify(ledger));
+      }catch(err){
+        showToast('นำเข้าไม่สำเร็จ: พื้นที่จัดเก็บเบราว์เซอร์อาจเต็ม กรุณาส่งออก JSON สำรอง/ลบข้อมูลที่ไม่จำเป็น');
+        ev.target.value='';
+        return;
+      }
+    }
+    v34RenderLedger();
+    showToast('นำเข้าประวัติ '+added+' รายการ · ข้อมูลเก่าที่ไม่มีสัญญาณโมดูลจะไม่ถูกนำไปคิดคะแนนโมดูล');
   }catch(err){showToast('นำเข้าไม่สำเร็จ: '+err.message);}ev.target.value='';};reader.readAsText(f);
 }
 function v34SettlePrediction(eventId, categoryKey){
