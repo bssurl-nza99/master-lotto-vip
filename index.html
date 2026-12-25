@@ -1298,7 +1298,31 @@ body{touch-action:pan-x pan-y pinch-zoom}
 <div id="expandedAuditPanel"></div>
 <div id="walkForwardPanel"></div>
 <div id="shadowSupportPanel"></div>
+<section id="predictionAuditPanel" class="v326-shadow" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;color:#172033">
+ <div class="v326-head"><div><div class="v326-title">Prediction Tracking &amp; Audit — V34.3</div><div class="v326-note">บันทึกผลการประมวลผล ณ เวลานั้นแบบเพิ่มรายการเท่านั้น · เก็บในเบราว์เซอร์เครื่องนี้ · ไม่เปลี่ยนสูตรหรือเลขที่คำนวณ</div></div></div>
+ <div class="v326-kpis" id="v34AuditStats"></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+  <button class="v326-btn" type="button" onclick="v34SavePrediction()">บันทึกคำทำนายปัจจุบัน</button>
+  <button class="v326-btn" type="button" onclick="v34ExportLedger()">ส่งออกประวัติ JSON</button>
+  <button class="v326-btn" type="button" onclick="document.getElementById('v34ImportFile').click()">นำเข้าประวัติ JSON</button>
+  <input id="v34ImportFile" type="file" accept=".json,application/json" style="display:none" onchange="v34ImportLedger(event)">
+ </div>
+ <div class="v326-note" id="v34AuditStatus">ยังไม่มีรายการบันทึก</div>
+ <div style="overflow:auto"><table><thead><tr><th>วันที่บันทึก</th><th>ประเภทหวย</th><th>สูตรอันดับ 1</th><th>ข้อมูล</th><th>ผลตรวจ</th><th>บันทึกผลจริง</th></tr></thead><tbody id="v34AuditRows"><tr><td colspan="6">ยังไม่มีประวัติ</td></tr></tbody></table></div>
+ <div class="v326-note">V34.3 กรอกผลจริงแยกทีละประเภทหวยในแต่ละ snapshot เพื่อป้องกันการนำผลชุดเดียวไปตัดสินหลายประเภท · เก็บในเบราว์เซอร์เครื่องนี้ ควรส่งออก JSON สำรองเป็นระยะ</div>
+</section>
 <div id="v58AdvisoryPanel"></div>
+
+<section id="v341PerformancePanel" class="v326-shadow" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;color:#172033">
+ <div class="v326-head"><div><div class="v326-title">Category-Level Performance Audit — V34.3</div><div class="v326-note">บันทึกหลักฐานรายสูตรและสัญญาณโมดูล ณ เวลาทำนาย พร้อมวัดผลแยกโมดูลเมื่อมีผลจริง · ไม่มีการแก้สูตรหรือเลขเดิมอัตโนมัติ</div></div></div>
+ <div class="v326-kpis" id="v341PerfStats"></div>
+ <div class="v326-note" id="v341PerfStatus">ยังไม่มีผลจริงที่จับคู่กับคำทำนาย</div>
+ <div class="v326-head" style="margin-top:14px"><div><div class="v326-title">ผลงานสัญญาณรายโมดูล</div><div class="v326-note">วัดจากชุดเลขที่โมดูลเสนอไว้ก่อนทราบผลจริง · นับการพบเลขใน 3 ตัวบน + 2 ตัวล่างโดยไม่สนตำแหน่ง · ไม่ใช่การให้คะแนนรางวัล</div></div></div>
+  <div style="overflow:auto"><table><thead><tr><th>โมดูล</th><th>จำนวนงวดที่ทดสอบ</th><th>จำนวนเลขทดสอบ</th><th>พบเลข</th><th>อัตราพบเลข</th></tr></thead><tbody id="v343ModuleRows"><tr><td colspan="5">ยังไม่มีผลจริงที่จับคู่กับสัญญาณโมดูล</td></tr></tbody></table></div>
+  <div style="overflow:auto"><table><thead><tr><th>ประเภทหวย</th><th>จำนวนงวด</th><th>เลขเด่นที่ตรวจ</th><th>พบในผลจริง</th><th>อัตราพบเลข</th></tr></thead><tbody id="v341PerfRows"><tr><td colspan="5">รอข้อมูลคำทำนายและผลจริง</td></tr></tbody></table></div>
+ <div class="v326-note">ตัวชี้วัดนี้นับการพบเลขเด่นในผลจริงของประเภทและงวดที่จับคู่โดยตรง โดยไม่สนตำแหน่ง ไม่ใช่การทำนายรางวัลตรงตำแหน่ง และยังไม่ใช่คะแนนผลงานรายโมดูล</div>
+</section>
+
 
 
 </div>
@@ -5468,98 +5492,47 @@ function v58HoldoutRate(history){
   const hits=sample.filter(x=>x.hit).length, ci=v58Wilson(hits,sample.length);
   return {tested:sample.length,hits,rate:v58Rate(hits,sample.length),startIndex:start,share:15,status:sample.length>=10?'ตัวอย่างพอรายงาน':'ตัวอย่างน้อย',ciLow:ci.low,ciHigh:ci.high};
 }
-/* =========================================================
-   V34.0 COMMITTEE CONSENSUS ENGINE (UPGRADED)
-   - Immutable 15 formulas remain the sole number generators.
-   - Pure Math = Chairman (75% weight by default).
-   - Multi-Module Committee = Board (25% weight by default).
-   - Preserves all UI, cards, tables, lottery names, dates, and %.
-========================================================= */
-const V34_CONSENSUS_CONFIG = {
-  // 'TIE_BREAK_ONLY' | 'WEIGHTED_BLEND' | 'COMMITTEE_VETO'
-  mode: 'WEIGHTED_BLEND',
-  mathWeight: 0.75,      // น้ำหนักประธาน (ผลคณิตศาสตร์ย้อนหลัง 15 งวด)
-  committeeWeight: 0.25, // น้ำหนักกรรมการ (โมดูลสนับสนุน/คัดค้าน + Cross-Formula Agreement)
-  vetoPenalty: 10.0,     // ใช้เฉพาะโหมด COMMITTEE_VETO เมื่อคัดค้าน > สนับสนุน
-  supportBonus: 3.0      // ใช้เฉพาะโหมด COMMITTEE_VETO เมื่อสนับสนุน > คัดค้าน
-};
-
 function v58RankFormulas(formulaNames,audits,rows){
   const runtimeRows=(rows||[]).slice(-MESTER_RUNTIME_WINDOW);
   const waiting={tested:0,hits:0,rate:0,startIndex:0,share:0,status:'รอผลรางวัลรอบถัดไป',ciLow:0,ciHigh:100};
 
-  // เก็บเลขล่าสุดของทุกสูตรเพื่อใช้วัด Cross-Formula Agreement
-  const allLatestDigits={};
-  formulaNames.forEach(name=>{
-    allLatestDigits[name]=audits[name]?.latestDigits||[];
-  });
-
   const results=formulaNames.map((name,index)=>{
     const a=audits[name]||{}, history=a.history||[], hits=history.filter(x=>x.hit).length, n=history.length;
     const historyScore=v58Rate(hits,n);
+    const stability=Number(a.stability ?? 50);
+    const recency=Number(a.recencyRate ?? historyScore);
+    // คะแนนประธาน (สูตรคณิตศาสตร์บริสุทธิ์): อิงความแม่นยำย้อนหลัง + ความคงที่ + ผลงานล่าสุด
+    const presidentScore=(historyScore*0.70)+(recency*0.20)+(stability*0.10);
+
     const digits=a.latestDigits||[];
-
-    // 1) คะแนนหลักฐานจากโมดูลเดิม (Frequency, Momentum, Pair, Parity, High-Low, Special, SumCycle)
     const evidence=v58CandidateEvidence(runtimeRows,digits);
+    const review=v58AssessCandidates(runtimeRows,{rank1Formula:name,d1:digits[0],d2:digits[1]});
+    const support=review?.counts?.สนับสนุน||0;
+    const oppose=review?.counts?.คัดค้าน||0;
+    const neutral=review?.counts?.เป็นกลาง||0;
 
-    // 2) เพิ่มคะแนนความเห็นพ้องข้ามสูตร (Cross-Formula Agreement)
-    let agreeCount=0;
-    formulaNames.forEach(otherName=>{
-      if(otherName===name)return;
-      const otherDigits=allLatestDigits[otherName]||[];
-      if(digits.some(d=>otherDigits.includes(d)))agreeCount++;
-    });
-    const agreeScore=formulaNames.length>1?(agreeCount/(formulaNames.length-1))*100:50;
+    // กลไกคัดค้านของคณะกรรมการ (Committee Veto Adjustment)
+    const netVote=support-oppose;
+    const vetoPenalty=(oppose>=4 && oppose>support+1)? -6.0 : (netVote * 1.25);
 
-    // 3) รวมคะแนนคณะกรรมการ (Module 70% + Cross-Formula Agreement 30%)
-    const committeeScore=evidence.score*0.70+agreeScore*0.30;
-
-    // 4) นับเสียงสนับสนุน / คัดค้าน เพื่อใช้แสดงผลและโหมด Veto
-    const fam=evidence.families||{};
-    const voteMetrics=[fam.frequency,fam.momentum,fam.pair,fam.parity,fam.range];
-    let supportVotes=voteMetrics.filter(v=>v>=0.55).length;
-    let opposeVotes=voteMetrics.filter(v=>v<=0.42).length;
-    if(agreeScore>=60)supportVotes++;
-    else if(agreeScore<=40)opposeVotes++;
-
-    // 5) คำนวณคะแนนจัดอันดับสุทธิ (Composite Score) ตามโหมดที่เลือก
-    let composite=historyScore;
-    if(V34_CONSENSUS_CONFIG.mode==='WEIGHTED_BLEND'){
-      composite=historyScore*V34_CONSENSUS_CONFIG.mathWeight+committeeScore*V34_CONSENSUS_CONFIG.committeeWeight;
-    }else if(V34_CONSENSUS_CONFIG.mode==='COMMITTEE_VETO'){
-      const adj=opposeVotes>supportVotes?-V34_CONSENSUS_CONFIG.vetoPenalty:supportVotes>opposeVotes?V34_CONSENSUS_CONFIG.supportBonus:0;
-      composite=historyScore+adj;
-    }
+    // คะแนนคอนเซนซัสสุดท้าย: ประธาน 60% + กรรมการ 40% + มติสนับสนุน/คัดค้าน
+    const consensusScore=Math.max(0,Math.min(100,(presidentScore*0.60)+(evidence.score*0.40)+vetoPenalty));
 
     const wf={tested:n,hits,misses:n-hits,hitRate:historyScore,leakageIssues:0};
     return {
-      name,
-      index,
-      legacyRate:historyScore,
-      historyScore,
-      trainScore:historyScore,
-      trainTests:n,
-      validationRate:0,
-      validationTests:0,
-      moduleScore:Number(committeeScore.toFixed(2)),
-      composite:Number(composite.toFixed(2)),
-      supportVotes,
-      opposeVotes,
-      agreeScore:Number(agreeScore.toFixed(1)),
-      holdout:waiting,
-      holdoutDrift:null,
-      walkForward:wf,
-      confidence:evidence.confidence,
-      evidence,
-      hits
+      name,index,legacyRate:historyScore,historyScore,
+      trainScore:historyScore,trainTests:n,validationRate:0,validationTests:0,
+      moduleScore:evidence.score,
+      presidentScore,
+      committeeVotes:{support,oppose,neutral,netVote,vetoPenalty},
+      composite:consensusScore,
+      holdout:waiting,holdoutDrift:null,walkForward:wf,
+      confidence:evidence.confidence,evidence,hits
     };
   });
 
-  if(V34_CONSENSUS_CONFIG.mode==='TIE_BREAK_ONLY'){
-    results.sort((a,b)=>b.hits-a.hits||b.moduleScore-a.moduleScore||b.historyScore-a.historyScore||a.index-b.index);
-  }else{
-    results.sort((a,b)=>b.composite-a.composite||b.hits-a.hits||b.moduleScore-a.moduleScore||a.index-b.index);
-  }
+  // เรียงตามคะแนนคอนเซนซัสรวม (เลขที่จ่ายออกมายังคงมาจากสูตรคณิตศาสตร์บริสุทธิ์ 100%)
+  results.sort((a,b)=>b.composite-a.composite||b.hits-a.hits||b.moduleScore-a.moduleScore||a.index-b.index);
   results.forEach((x,i)=>x.consensusRank=i+1);
   return results;
 }
@@ -5619,7 +5592,7 @@ function renderV58AdvisoryPanel(groups,predictionDataMap){
     </div>
     <div class="cols">
       <div><b style="font-size:12px">ความถี่แยกตามตำแหน่ง — 3 อันดับ</b><table><thead><tr><th>ตำแหน่ง</th><th>เลขที่พบมาก (จำนวนครั้ง)</th></tr></thead><tbody>${posRows}</tbody></table></div>
-      <div><b style="font-size:12px">ความถี่เลข 0–9 — ${d.draws} งวดล่าสุด (จำนวนครั้งจาก ${d.draws*4} ช่อง)</b><table><thead><tr><th>เลข</th><th>จำนวนครั้ง/60 ช่อง</th><th>สัดส่วน</th></tr></thead><tbody>${freqRows}</tbody></table><b style="font-size:12px">เปรียบเทียบระยะสั้น / กลาง / ยาว</b><table><thead><tr><th>เลข</th><th>${d.freqWindowSizes[0]} งวด</th><th>${d.freqWindowSizes[Math.min(1,d.freqWindowSizes.length-1)]} งวด</th><th>${d.freqWindowSizes[d.freqWindowSizes.length-1]} งวด</th></tr></thead><tbody>${freqCompare}</tbody></table></div>
+      <div><b style="font-size:12px">ความถี่เลข 0–9 — ${d.draws} งวดล่าสุด (จำนวนครั้งจาก ${d.draws*4} ช่อง)</b><table><thead><tr><th>เลข</th><th>จำนวนครั้ง/${d.draws*4} ช่อง</th><th>สัดส่วน</th></tr></thead><tbody>${freqRows}</tbody></table><b style="font-size:12px">เปรียบเทียบระยะสั้น / กลาง / ยาว</b><table><thead><tr><th>เลข</th><th>${d.freqWindowSizes[0]} งวด</th><th>${d.freqWindowSizes[Math.min(1,d.freqWindowSizes.length-1)]} งวด</th><th>${d.freqWindowSizes[d.freqWindowSizes.length-1]} งวด</th></tr></thead><tbody>${freqCompare}</tbody></table></div>
     </div>
     ${item.prediction?.formulaConsensus?`<details open><summary>ตารางจัดอันดับสูตร: อันดับสูตรและหลักฐานโมดูล</summary><div class="note">อันดับเดิม: ${esc(item.prediction.formulaConsensus.originalRank1)} · อันดับใหม่: ${esc(item.prediction.formulaConsensus.selectedRank1)} · ${item.prediction.formulaConsensus.changed?'โมดูลช่วยตัดสินกรณีจำนวน Hit เท่ากัน':'อันดับผู้ชนะไม่เปลี่ยน'} · โมดูลไม่มีสิทธิ์แซงสูตรที่มี Hit มากกว่า</div><table><thead><tr><th>อันดับ</th><th>สูตร</th><th>Hit Rate ในหน้าต่างล่าสุด</th><th>Hit Rate ย้อนหลัง 15 งวด</th><th>ผลทดสอบ (งวด)</th><th>Freq / Momentum / Pair</th><th>Parity / High–Low</th><th>Pattern / Sum / Math</th><th>คะแนนประวัติ (หลัก)</th><th>Forward Test</th></tr></thead><tbody>${item.prediction.formulaConsensus.ranking.map((x,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(x.name)}</td><td>${x.legacyRate.toFixed(2)}%</td><td>${x.historyScore.toFixed(2)}</td><td>${x.trainTests} / ${x.walkForward.tested}</td><td>${(x.evidence.families.frequency*100).toFixed(0)} / ${(x.evidence.families.momentum*100).toFixed(0)} / ${(x.evidence.families.pair*100).toFixed(0)}</td><td>${(x.evidence.families.parity*100).toFixed(0)} / ${(x.evidence.families.range*100).toFixed(0)}</td><td>${(x.evidence.families.special*100).toFixed(0)} / ${(x.evidence.families.sumCycle*100).toFixed(0)} / ${(x.evidence.families.math*100).toFixed(0)} <span class="muted">(${x.moduleScore.toFixed(1)} · n=${x.evidence.draws||0})</span></td><td><b>${x.composite.toFixed(2)}</b></td><td>${x.holdout.status}</td></tr>`).join('')}</tbody></table><div class="note">ใช้ผลย้อนหลังจาก 15 งวดล่าสุด (สูงสุด 14 การเปลี่ยนงวด) เป็นเกณฑ์หลัก · โมดูลใช้ตัดสินเฉพาะกรณีสูตรมีจำนวน Hit เท่ากันเท่านั้น จึงไม่สามารถแซงสูตรที่มีผล Hit มากกว่า · ผลรางวัลจริงงวดถัดไปคือ Forward Test ที่ยังไม่เกิดขึ้น · Math/Cycle คงเป็นงานวิจัย ไม่ลงคะแนนจนกว่าจะผ่านการทดสอบอิสระ</div></details>`:''}
     ${cross?`<details open><summary>ตรวจสอบเลขจากสูตรหลักด้วยเครือข่ายโมดูล (ตารางสนับสนุน/คัดค้าน)</summary>
@@ -8185,6 +8158,190 @@ function exportV326ShadowCSV(){
   Object.keys(map).forEach(name=>{const s=map[name]?.shadowResearch||{};const f=s.folds||[];const ps=s.positionSupport||{};const pos=Object.entries(ps).map(([d,v])=>`${d}:TT${v.tensTop||0}/TU${v.unitsTop||0}/BT${v.tensBottom||0}/BU${v.unitsBottom||0}`).join('; ');rows.push([name,s.formulaName||'',(s.leadDigits||[]).join('-'),s.tested??0,s.hits??0,(s.tested??0)-(s.hits??0),s.hitRate??'',s.wilson95?.low??'',s.wilson95?.high??'',s.recent15?.tested??0,s.recent15?.hits??0,s.recent15?.rate??'',f[0]?.rate??'',f[1]?.rate??'',f[2]?.rate??'',s.maxMissStreak??0,s.volatility??0,s.leakageIssues??0,pos,s.eligible??false,s.mode||'',s.selectionChanged??'',s.promotionAllowed??'']);});
   const csv='\uFEFF'+rows.map(r=>r.map(csvEscape).join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`V32_6_Shadow_Audit_${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);showToast('✓ ส่งออก Shadow CSV สำเร็จ');
 }
+
+
+/* V34.0 Prediction Tracking & Audit: append-only local ledger.
+   Does not modify formula definitions, predictions, ranking, cards or source history. */
+const V34_LEDGER_KEY='MESTER_V34_PREDICTION_AUDIT_V1'; // compatible append-only ledger
+function v34ReadLedger(){
+  try{const x=JSON.parse(localStorage.getItem(V34_LEDGER_KEY)||'{"schema":1,"events":[]}');return x&&Array.isArray(x.events)?x:{schema:1,events:[]};}
+  catch(e){return {schema:1,events:[]};}
+}
+function v34WriteEvent(event){
+  const ledger=v34ReadLedger();
+  if(ledger.events.some(x=>x.eventId===event.eventId)) return false;
+  ledger.events.push(event);
+  try{
+    localStorage.setItem(V34_LEDGER_KEY,JSON.stringify(ledger));
+    v34RenderLedger();return true;
+  }catch(err){
+    ledger.events.pop();
+    showToast('บันทึกไม่สำเร็จ: พื้นที่จัดเก็บเบราว์เซอร์อาจเต็ม กรุณาส่งออก JSON สำรอง/ลบข้อมูลที่ไม่จำเป็น');
+    return false;
+  }
+}
+function v34SafeText(x){return String(x??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));}
+function v34SavePrediction(){
+  const map=window.currentPredictionDataMap||currentPredictionDataMap||{};
+  const categories=Object.keys(map);
+  if(!categories.length){showToast('ยังไม่มีผลประมวลผลให้บันทึก');return;}
+  const now=new Date(), input=(document.getElementById('bulkInput')?.value||'').trim();
+  const snapshot=categories.map(category=>{
+    const p=map[category]||{};
+    const formula=p.formula||p.formulaName||p.rank1Formula||'';
+    const rawRows=Array.isArray(p.recordsForFrequency)?p.recordsForFrequency.slice(-15):[];
+    let moduleSignals=null;
+    try{
+      if(rawRows.length && rawRows.every(r=>r&&/^\d{3}$/.test(String(r.n3||''))&&/^\d{2}$/.test(String(r.n2||'')))){
+        const a=v58BuildAdvisory(rawRows);
+        const top=(arr,n,key)=>[...arr].sort((x,y)=>(y[key]??0)-(x[key]??0)||(x.digit??0)-(y.digit??0)).slice(0,n).map(x=>String(x.digit));
+        const positionDigits=[...new Set(a.positions.flatMap(x=>x.top.map(y=>String(y.digit))))];
+        const pairDigits=[...new Set(a.pairs.slice(0,4).flatMap(x=>String(x.pair).split('')))];
+        const crossTargetDigits=[...new Set(a.crossDrawPairs.slice(0,6).map(x=>String(x.pair).slice(-1)))];
+        moduleSignals={
+          windowRows:rawRows.length,
+          candidates:{
+            positionFrequency:positionDigits,
+            overallFrequency:top(a.freqLong,3,'hits'),
+            momentum:top(a.gapMomentum,3,'momentum'),
+            pairPatterns:pairDigits,
+            crossDrawPairs:crossTargetDigits
+          },
+          diagnostics:{
+            parity:a.parity,patterns:a.patterns,sums:a.sums,entropy:a.entropy,
+            mathLab:[...a.mathLab].sort((x,y)=>(y.rate??0)-(x.rate??0)||(y.hits??0)-(x.hits??0)).slice(0,12).map(x=>({id:x.id,name:x.name,next:x.next,hits:x.hits,tested:x.tested,rate:x.rate,baseline:x.baseline}))
+          }
+        };
+      }
+    }catch(err){moduleSignals={captureError:String(err&&err.message||err)};}
+    return {category,formula:String(p.rank1Formula||formula),digits:[p.d1,p.d2].filter(x=>x!==undefined&&x!==null).map(String),
+      nextDate:p.nextDate||'',rank1Rate:p.rank1Rate??null,recordCount:p.recordCount??null,
+      topPairs:p.d1Pairs||[],bottomPairs:p.d2Pairs||[],topAgreement:p.topAgreement??null,scoreGap:p.scoreGap??null,
+      formulaConsensus:p.formulaConsensus||null,moduleSignals,
+      windowRows:rawRows,capturedAt:now.toISOString()};
+  });
+  const event={schema:1,eventId:'pred-'+now.getTime()+'-'+Math.random().toString(36).slice(2,9),type:'prediction',
+    createdAt:now.toISOString(),appVersion:'V34.3',runtimeWindow:Math.max(1,Math.min(15,...snapshot.map(x=>x.windowRows.length||15))),inputFingerprint:v34Hash(input),
+    categories:snapshot,source:'user-triggered-snapshot'};
+  if(v34WriteEvent(event)) showToast('บันทึก snapshot คำทำนายแล้ว');
+}
+function v34Hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
+function v34ExportLedger(){
+  const data=JSON.stringify(v34ReadLedger(),null,2),blob=new Blob([data],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Mester_Lotto_V34_Prediction_Audit.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function v34ImportLedger(ev){
+  const f=ev.target.files?.[0];if(!f)return;const reader=new FileReader();
+  reader.onload=()=>{try{const incoming=JSON.parse(reader.result);if(!incoming||!Array.isArray(incoming.events))throw Error('รูปแบบไฟล์ไม่ถูกต้อง');
+    if(incoming.events.length>50000)throw Error('ไฟล์มีรายการมากเกินขีดจำกัด');
+    let added=0;incoming.events.forEach(e=>{if(e&&typeof e.eventId==='string'&&['prediction','result'].includes(e.type)&&v34WriteEvent(e))added++;});
+    showToast('นำเข้าประวัติ '+added+' รายการ · ข้อมูลเก่าที่ไม่มีสัญญาณโมดูลจะไม่ถูกนำไปคิดคะแนนโมดูล');v34RenderLedger();
+  }catch(err){showToast('นำเข้าไม่สำเร็จ: '+err.message);}ev.target.value='';};reader.readAsText(f);
+}
+function v34SettlePrediction(eventId, categoryKey){
+  const categoryName=decodeURIComponent(String(categoryKey));
+  const pred=v34ReadLedger().events.find(x=>x.eventId===eventId&&x.type==='prediction');
+  if(!pred)return;
+  const category=(pred.categories||[]).find(c=>String(c.category)===String(categoryName));
+  if(!category){showToast('ไม่พบประเภทหวยใน snapshot นี้');return;}
+  const already=v34ReadLedger().events.some(e=>e.type==='result'&&e.predictionEventId===eventId&&String(e.category)===String(categoryName));
+  if(already){showToast('ประเภทนี้มีผลตรวจแล้ว ป้องกันการบันทึกซ้ำ');return;}
+  const top=prompt('กรอกผล 3 ตัวบนของ '+categoryName+' (ตัวเลข 3 หลัก):');if(top===null)return;
+  const bottom=prompt('กรอกผล 2 ตัวล่างของ '+categoryName+' (ตัวเลข 2 หลัก):');if(bottom===null)return;
+  if(!/^\d{3}$/.test(top.trim())||!/^\d{2}$/.test(bottom.trim())){showToast('รูปแบบผลจริงไม่ถูกต้อง');return;}
+  const digits=(category.digits||[]).map(String).filter(d=>/^\d$/.test(d));
+  const drawn=top.trim()+bottom.trim();
+  const now=new Date();
+  const moduleResults={};
+  Object.entries(category.moduleSignals?.candidates||{}).forEach(([module,candidates])=>{
+    const picks=[...new Set((candidates||[]).map(String).filter(d=>/^\d$/.test(d)))];
+    moduleResults[module]={candidates:picks,tests:picks.length,hits:picks.filter(d=>drawn.includes(d)).length};
+  });
+  const event={schema:3,eventId:'result-'+now.getTime()+'-'+Math.random().toString(36).slice(2,9),
+    type:'result',predictionEventId:eventId,category:String(categoryName),
+    targetDate:category.nextDate||'',createdAt:now.toISOString(),
+    actualTop3:top.trim(),actualBottom2:bottom.trim(),
+    predictedDigits:digits,digitHits:digits.filter(d=>drawn.includes(d)).length,digitTests:digits.length,
+    moduleResults,metric:'digit-presence-unordered'};
+
+  if(v34WriteEvent(event))showToast('บันทึกผลจริงของ '+categoryName+' แล้ว');
+}
+function v34RenderLedger(){
+  const l=v34ReadLedger(),pred=l.events.filter(x=>x.type==='prediction'),settled=l.events.filter(x=>x.type==='result');
+  const stats=document.getElementById('v34AuditStats'),body=document.getElementById('v34AuditRows'),status=document.getElementById('v34AuditStatus');
+  if(!stats||!body)return;
+  const categoryCount=new Set(pred.flatMap(x=>(x.categories||[]).map(c=>c.category))).size;
+  const resultCount=settled.length;
+  stats.innerHTML=`<div class="v326-kpi"><b>${pred.length}</b><span>Prediction snapshots</span></div><div class="v326-kpi"><b>${resultCount}</b><span>ผลจริงรายประเภทที่บันทึก</span></div><div class="v326-kpi"><b>${categoryCount}</b><span>ประเภทหวยที่บันทึก</span></div>`;
+  status.textContent='เก็บในเครื่องนี้ · '+l.events.length+' เหตุการณ์ · ผลจริงแยกตามประเภทหวย · ป้องกันผลซ้ำใน snapshot เดียวกัน';
+  const rows=pred.slice(-40).reverse();
+  body.innerHTML=rows.map(e=>{
+    const cats=e.categories||[];
+    const categoryActions=cats.map(c=>{
+      const done=settled.some(r=>r.predictionEventId===e.eventId&&String(r.category)===String(c.category));
+      const label=v34SafeText(c.category||'ไม่ระบุประเภท');
+      return `<div style="margin:3px 0;white-space:nowrap">${label} · ${done?'<b>ตรวจแล้ว</b>':`<button class="v326-btn" type="button" onclick="v34SettlePrediction('${v34SafeText(e.eventId)}','${encodeURIComponent(String(c.category??''))}')">กรอกผล</button>`}</div>`;
+    }).join('');
+    const doneCount=cats.filter(c=>settled.some(r=>r.predictionEventId===e.eventId&&String(r.category)===String(c.category))).length;
+    return `<tr><td>${v34SafeText(e.createdAt||'')}</td><td>${cats.length} ประเภท</td><td>${v34SafeText(cats.slice(0,2).map(c=>c.formula||'—').join(' / '))}</td><td>${e.runtimeWindow||15} งวด</td><td>${doneCount}/${cats.length} ประเภท</td><td>${categoryActions||'—'}</td></tr>`;
+  }).join('')||'<tr><td colspan="6">ยังไม่มีประวัติ</td></tr>';
+}
+document.addEventListener('DOMContentLoaded',v34RenderLedger);
+
+
+/* V34.1 Module Performance Intelligence.
+   Computes only auditable outcomes from immutable prediction/result events.
+   Does not infer per-module skill from aggregate prediction snapshots. */
+function v341RenderPerformance(){
+  const ledger=v34ReadLedger();
+  const preds=new Map(ledger.events.filter(e=>e.type==='prediction').map(e=>[e.eventId,e]));
+  const results=ledger.events.filter(e=>e.type==='result'&&e.category);
+  const agg=new Map();
+  let totalChecks=0,totalHits=0;
+  results.forEach(r=>{
+    const p=preds.get(r.predictionEventId);
+    if(!p)return;
+    const c=(p.categories||[]).find(x=>String(x.category)===String(r.category));
+    if(!c)return;
+    const picks=(r.predictedDigits||c.digits||[]).map(String).filter(x=>/^\d$/.test(x));
+    const actual=String(r.actualTop3||'')+String(r.actualBottom2||'');
+    if(!agg.has(r.category))agg.set(r.category,{draws:0,checks:0,hits:0});
+    const a=agg.get(r.category);a.draws++;
+    picks.forEach(d=>{a.checks++;if(actual.includes(d))a.hits++;});
+    totalChecks+=picks.length;
+    totalHits+=picks.filter(d=>actual.includes(d)).length;
+  });
+  const stats=document.getElementById('v341PerfStats');
+  const body=document.getElementById('v341PerfRows');
+  const status=document.getElementById('v341PerfStatus');
+  if(!stats||!body)return;
+  const rate=totalChecks?100*totalHits/totalChecks:0;
+  stats.innerHTML=`<div class="v326-kpi"><b>${results.filter(r=>preds.has(r.predictionEventId)).length}</b><span>ผลจริงรายประเภทที่จับคู่ได้</span></div><div class="v326-kpi"><b>${totalChecks}</b><span>เลขเด่นที่ตรวจ</span></div><div class="v326-kpi"><b>${totalChecks?rate.toFixed(2)+'%':'—'}</b><span>อัตราพบเลขแบบไม่สนตำแหน่ง</span></div>`;
+  status.textContent=results.length
+    ? `คำนวณจากผลจริงที่ผูกกับประเภทหวยและ snapshot ตรงกัน · ตัวชี้วัดระดับเลขเด่นเท่านั้น ไม่ใช่ผลงานรายโมดูล`
+    : 'ยังไม่มีผลจริงรายประเภทที่จับคู่กับคำทำนาย · กรอกผลแยกในแต่ละประเภทของ snapshot';
+  body.innerHTML=[...agg.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,a])=>{
+    const pct=a.checks?100*a.hits/a.checks:0;
+    return `<tr><td>${v34SafeText(name)}</td><td>${a.draws}</td><td>${a.checks}</td><td>${a.hits}</td><td>${a.checks?pct.toFixed(2)+'%':'—'}</td></tr>`;
+  }).join('')||'<tr><td colspan="5">ยังไม่มีข้อมูลที่ประเมินได้</td></tr>';
+  const moduleAgg=new Map();
+  results.forEach(r=>{
+    const p=preds.get(r.predictionEventId);
+    const c=(p?.categories||[]).find(x=>String(x.category)===String(r.category));
+    if(!c)return;
+    Object.entries(r.moduleResults||{}).forEach(([name,m])=>{
+      if(!moduleAgg.has(name))moduleAgg.set(name,{draws:0,tests:0,hits:0});
+      const a=moduleAgg.get(name);a.draws++;a.tests+=Number(m.tests)||0;a.hits+=Number(m.hits)||0;
+    });
+  });
+  const moduleBody=document.getElementById('v343ModuleRows');
+  if(moduleBody)moduleBody.innerHTML=[...moduleAgg.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,a])=>
+    `<tr><td>${v34SafeText(name)}</td><td>${a.draws}</td><td>${a.tests}</td><td>${a.hits}</td><td>${a.tests?(100*a.hits/a.tests).toFixed(2)+'%':'—'}</td></tr>`
+  ).join('')||'<tr><td colspan="5">ยังไม่มีผลจริงที่จับคู่กับสัญญาณโมดูล</td></tr>';
+}
+const v34RenderLedgerBase=v34RenderLedger;
+v34RenderLedger=function(){v34RenderLedgerBase();v341RenderPerformance();};
+document.addEventListener('DOMContentLoaded',v341RenderPerformance);
 
 </script>
 
