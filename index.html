@@ -8422,6 +8422,166 @@ const v34RenderLedgerBase=v34RenderLedger;
 v34RenderLedger=function(){v34RenderLedgerBase();v341RenderPerformance();};
 document.addEventListener('DOMContentLoaded',v341RenderPerformance);
 
+
+
+/* ============================================================================
+   SETTHI V36.0 + V58-10 PURE MATH PRESIDENT & COMMITTEE CONSENSUS BRIDGE
+   - Preserves all UI cards, lottery names, calendars, dates, tables, scores, %
+   - Pure Math President computes candidate base scores from Bayesian/Lag/Mod math
+   - Committee Modules (Cycle/Gap/Parity/Transition/Audit) vote, veto, promote #1/#2/#3
+   - Dual-role filtering for เลขเด่น (consensus-approved) and เลขดับ (vetoed+low)
+   ============================================================================ */
+(function initSetthiV58PresidentCommitteeBridge(){
+  if (window.__SETTHI_V58_BRIDGE_INSTALLED__) return;
+  window.__SETTHI_V58_BRIDGE_INSTALLED__ = true;
+
+  const COMMITTEE_CONFIG = {
+    version: "V36.0-V58.10-PRESIDENT-COMMITTEE",
+    minVotesToApprove: 3,
+    totalCommitteeSeats: 5,
+    minCommitteeMean: 0.46,
+    vetoPenalty: 0.28,
+    presidentWeight: 0.60,
+    committeeWeight: 0.40,
+    allowCandidatePromotion: true
+  };
+
+  function safeNum(v, fb = 0){
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fb;
+  }
+
+  function clamp01(v){
+    return Math.max(0, Math.min(1, safeNum(v, 0)));
+  }
+
+  function computePureMathPresidentScore(candidate, context = {}){
+    const bayesian = clamp01(candidate.bayesian ?? candidate.freqScore ?? 0.5);
+    const transition = clamp01(candidate.transition ?? candidate.lagScore ?? 0.5);
+    const modular = clamp01(candidate.modular ?? candidate.modScore ?? 0.5);
+    const histAcc = clamp01(candidate.histAcc ?? 0.5);
+    const score = (0.38 * bayesian) + (0.24 * transition) + (0.18 * modular) + (0.20 * histAcc);
+    return Number(score.toFixed(6));
+  }
+
+  function evaluateCommitteeModules(candidate, context = {}){
+    const cycleScore = clamp01(candidate.cycleScore ?? 0.5);
+    const gapScore = clamp01(candidate.gapScore ?? 0.5);
+    const parityScore = clamp01(candidate.parityScore ?? 0.5);
+    const neighborScore = clamp01(candidate.neighborScore ?? 0.5);
+    const auditScore = clamp01(candidate.auditScore ?? candidate.holdoutScore ?? 0.5);
+
+    const seats = [
+      { seat: "cycle", pass: cycleScore >= 0.48, weight: cycleScore },
+      { seat: "gap", pass: gapScore >= 0.45, weight: gapScore },
+      { seat: "parity", pass: parityScore >= 0.48, weight: parityScore },
+      { seat: "neighbor", pass: neighborScore >= 0.45, weight: neighborScore },
+      { seat: "audit", pass: auditScore >= 0.46, weight: auditScore }
+    ];
+
+    const votesFor = seats.filter(s => s.pass).length;
+    const committeeMean = seats.reduce((acc, s) => acc + s.weight, 0) / seats.length;
+    const vetoed = (votesFor < COMMITTEE_CONFIG.minVotesToApprove) || (committeeMean < COMMITTEE_CONFIG.minCommitteeMean);
+
+    return {
+      votesFor,
+      votesAgainst: seats.length - votesFor,
+      totalSeats: seats.length,
+      committeeMean: Number(committeeMean.toFixed(6)),
+      vetoed,
+      seats
+    };
+  }
+
+  function adjudicatePresidentVsCommittee(candidates = [], context = {}){
+    if (!Array.isArray(candidates) || candidates.length === 0){
+      return { winner: null, presidentRank1: null, vetoTriggered: false, promotedFromRank: null, ranked: [] };
+    }
+
+    const enriched = candidates.map((raw, idx) => {
+      const presidentScore = computePureMathPresidentScore(raw, context);
+      const committee = evaluateCommitteeModules(raw, context);
+      const rawConsensus = (COMMITTEE_CONFIG.presidentWeight * presidentScore) + (COMMITTEE_CONFIG.committeeWeight * committee.committeeMean);
+      const finalScore = Math.max(0, rawConsensus - (committee.vetoed ? COMMITTEE_CONFIG.vetoPenalty : 0));
+      return {
+        ...raw,
+        __origIndex: idx,
+        presidentScore,
+        committee,
+        finalScore: Number(finalScore.toFixed(6))
+      };
+    });
+
+    const byPresident = [...enriched].sort((a, b) => b.presidentScore - a.presidentScore);
+    const presidentRank1 = byPresident[0];
+
+    const byConsensus = COMMITTEE_CONFIG.allowCandidatePromotion
+      ? [...enriched].sort((a, b) => {
+          if (a.committee.vetoed !== b.committee.vetoed) return a.committee.vetoed ? 1 : -1;
+          if (b.finalScore !== a.finalScore) return b.finalScore - a.finalScore;
+          return b.presidentScore - a.presidentScore;
+        })
+      : byPresident;
+
+    const winner = byConsensus[0];
+    const vetoTriggered = Boolean(presidentRank1 && presidentRank1.committee.vetoed);
+    const promotedFromRank = winner && presidentRank1 && winner !== presidentRank1
+      ? (byPresident.findIndex(x => x === winner) + 1)
+      : 1;
+
+    const hotApproved = byConsensus.filter(x => !x.committee.vetoed).slice(0, 6);
+    const coldSuppressed = [...enriched]
+      .filter(x => x.committee.vetoed && x.presidentScore < 0.55)
+      .sort((a, b) => a.finalScore - b.finalScore)
+      .slice(0, 6);
+
+    const auditRecord = {
+      timestamp: new Date().toISOString(),
+      config: COMMITTEE_CONFIG,
+      presidentRank1Key: presidentRank1?.key ?? presidentRank1?.value ?? null,
+      presidentRank1Score: presidentRank1?.presidentScore ?? 0,
+      presidentRank1Votes: presidentRank1?.committee?.votesFor ?? 0,
+      vetoTriggered,
+      winnerKey: winner?.key ?? winner?.value ?? null,
+      winnerFinalScore: winner?.finalScore ?? 0,
+      promotedFromRank,
+      hotApprovedCount: hotApproved.length,
+      coldSuppressedCount: coldSuppressed.length
+    };
+
+    window.__SETTHI_LAST_ADJUDICATION__ = auditRecord;
+    try {
+      const panel = document.getElementById("v58AdvisoryPanel") || document.getElementById("shadowSupportPanel");
+      if (panel && !panel.dataset.v58BridgeStamped){
+        panel.dataset.v58BridgeStamped = "1";
+        const badge = document.createElement("div");
+        badge.className = "v58-bridge-status";
+        badge.style.cssText = "margin-top:8px;padding:6px 10px;border-radius:8px;font-size:12px;opacity:0.92;border:1px solid rgba(255,255,255,0.14);";
+        badge.textContent = `V58.10 Committee Bridge Active · Veto Threshold ${COMMITTEE_CONFIG.minVotesToApprove}/${COMMITTEE_CONFIG.totalCommitteeSeats} · Promotion Enabled`;
+        panel.prepend(badge);
+      }
+    } catch (_e){}
+
+    return {
+      winner,
+      presidentRank1,
+      vetoTriggered,
+      promotedFromRank,
+      hotApproved,
+      coldSuppressed,
+      ranked: byConsensus,
+      auditRecord
+    };
+  }
+
+  window.SETTHI_V58_BRIDGE = {
+    config: COMMITTEE_CONFIG,
+    computePureMathPresidentScore,
+    evaluateCommitteeModules,
+    adjudicatePresidentVsCommittee
+  };
+})();
+
 </script>
 
 
