@@ -1298,7 +1298,7 @@ body{touch-action:pan-x pan-y pinch-zoom}
 <div id="expandedAuditPanel"></div>
 <div id="walkForwardPanel"></div>
 <div id="shadowSupportPanel"></div>
-<section id="predictionAuditPanel" class="v326-shadow" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;color:#172033">
+<section id="predictionAuditPanel" class="v326-shadow" style="display:none!important" aria-hidden="true">
  <div class="v326-head"><div><div class="v326-title">Prediction Tracking &amp; Audit — V34.3</div><div class="v326-note">บันทึกผลการประมวลผล ณ เวลานั้นแบบเพิ่มรายการเท่านั้น · เก็บในเบราว์เซอร์เครื่องนี้ · ไม่เปลี่ยนสูตรหรือเลขที่คำนวณ</div></div></div>
  <div class="v326-kpis" id="v34AuditStats"></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
@@ -1313,7 +1313,7 @@ body{touch-action:pan-x pan-y pinch-zoom}
 </section>
 <div id="v58AdvisoryPanel"></div>
 
-<section id="v341PerformancePanel" class="v326-shadow" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:16px;background:#f8fafc;color:#172033">
+<section id="v341PerformancePanel" class="v326-shadow" style="display:none!important" aria-hidden="true">
  <div class="v326-head"><div><div class="v326-title">Category-Level Performance Audit — V34.3</div><div class="v326-note">บันทึกหลักฐานรายสูตรและสัญญาณโมดูล ณ เวลาทำนาย พร้อมวัดผลแยกโมดูลเมื่อมีผลจริง · ไม่มีการแก้สูตรหรือเลขเดิมอัตโนมัติ</div></div></div>
  <div class="v326-kpis" id="v341PerfStats"></div>
  <div class="v326-note" id="v341PerfStatus">ยังไม่มีผลจริงที่จับคู่กับคำทำนาย</div>
@@ -2320,7 +2320,7 @@ function calculateStability(
 
   const r5=rollingHitRate(history,5);
   const r10=rollingHitRate(history,10);
-  const r20=rollingHitRate(history,20);
+  const r20=history.length>=15?rollingHitRate(history,15):rollingHitRate(history,history.length);
 
 
   const values=[r5,r10,r20];
@@ -5482,7 +5482,7 @@ function v58CandidateEvidence(rows,digits){
   family.math=.5;
   const weights={frequency:.25,momentum:.20,pair:.12,parity:.10,range:.10,special:.08,sumCycle:.05,math:.10};
   const rawScore=Object.keys(weights).reduce((sum,k)=>sum+family[k]*weights[k],0)*100;
-  const sampleWeight=Math.min(1,Math.sqrt(rows.length/30));
+  const sampleWeight=Math.min(1,Math.sqrt(rows.length/15));
   const score=50+(rawScore-50)*sampleWeight;
   return {score,rawScore,sampleWeight,confidence:rows.length>=30?'พอประเมิน':rows.length>=15?'จำกัด':'ข้อมูลน้อย',families:family,draws:rows.length,windows:windowSizes};
 }
@@ -5513,7 +5513,8 @@ function v58RankFormulas(formulaNames,audits,rows){
 
     // กลไกคัดค้านของคณะกรรมการ (Committee Veto Adjustment)
     const netVote=support-oppose;
-    const vetoPenalty=(oppose>=4 && oppose>support+1)? -6.0 : (netVote * 1.25);
+    const sampleScale=Math.min(1,Math.max(0.25,n/12));
+    const vetoPenalty=((oppose>=4 && oppose>support+1)? -6.0 : (netVote * 1.25)) * sampleScale;
 
     // คะแนนคอนเซนซัสสุดท้าย: ประธาน 60% + กรรมการ 40% + มติสนับสนุน/คัดค้าน
     const consensusScore=Math.max(0,Math.min(100,(presidentScore*0.60)+(evidence.score*0.40)+vetoPenalty));
